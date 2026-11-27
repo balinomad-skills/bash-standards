@@ -74,8 +74,8 @@ readonly DB_PASSWORD="hunter2"
 readonly API_KEY="${API_KEY:?API_KEY environment variable is required}"
 
 # Right — read from a secrets file (must be mode 0600, owned by the process user)
-readonly DB_PASSWORD
 DB_PASSWORD=$(< /run/secrets/db_password)
+readonly DB_PASSWORD
 ```
 
 In log output, mask values rather than printing them:
@@ -95,10 +95,10 @@ cleanup with `trap … EXIT` immediately after creation — never rely on the
 caller to clean up.
 
 ```bash
-readonly TMP_DIR
 TMP_DIR=$(mktemp -d)
-readonly TMP_FILE
+readonly TMP_DIR
 TMP_FILE=$(mktemp)
+readonly TMP_FILE
 
 cleanup() {
   rm -rf "${TMP_DIR}"

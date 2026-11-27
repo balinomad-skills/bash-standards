@@ -182,8 +182,8 @@ jobs:
 ## Testing functions in isolation
 
 Design every function to be testable by sourcing the script and calling the
-function directly. The `main "$@"` guard (see functions.md) ensures sourcing
-does not trigger execution:
+function directly. The sourced script must use the `main "$@"` guard (see
+functions.md) so sourcing does not trigger execution:
 
 ```bash
 # In a BATS test or interactive shell

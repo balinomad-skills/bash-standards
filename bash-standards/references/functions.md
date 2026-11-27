@@ -119,14 +119,16 @@ parse_args() { … }
 run_sync()   { … }   # calls log, cleanup
 main()       { … }   # calls parse_args, run_sync
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
+fi
 ```
 
 ## main()
 
 Any script containing more than one function must define a `main()` function
-and call it at the end of the file. This makes the script sourceable in test
-harnesses without executing logic.
+and call it at the end of the file inside a source guard. The guard makes the
+script sourceable in test harnesses without executing logic.
 
 ```bash
 main() {
@@ -135,7 +137,9 @@ main() {
   run_pipeline
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
+fi
 ```
 
 ## Single responsibility

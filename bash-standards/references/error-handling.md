@@ -36,8 +36,8 @@ Register a `cleanup` function on `EXIT` so temp files and acquired state are
 always released, whether the script exits normally or via an error.
 
 ```bash
-readonly TMP_DIR
 TMP_DIR=$(mktemp -d)
+readonly TMP_DIR
 
 cleanup() {
   rm -rf "${TMP_DIR}"

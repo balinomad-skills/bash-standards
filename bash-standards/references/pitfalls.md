@@ -30,9 +30,7 @@ echo "${lines[-1]}"   # last element
 
 ## local masking command exit status
 
-`local var=$(cmd)` always exits 0, because `local` itself exits 0 and its
-return status shadows `cmd`'s exit status. Under `set -e`, this silently
-swallows failures.
+`local var=$(cmd)` hides the exit status of `cmd` from `set -e`.
 
 ```bash
 # Bug — even if 'compute_value' fails, the function continues
@@ -65,11 +63,7 @@ if (( count > 10 )); then echo "too many"; fi
 
 ## cd failure
 
-`cd` with a bad path aborts under `set -e` unless it runs in an
-`errexit`-suppressed context: an `if`, `elif`, `while`, or `until` condition;
-the left side of an AND list or an OR list; a non-final pipeline stage; a
-command prefixed with `!`; or a function called from any of these. Always guard
-`cd` explicitly.
+Always guard `cd` explicitly.
 
 ```bash
 # Risky — a plain cd failure aborts without a clear diagnostic
@@ -83,7 +77,7 @@ rm -rf ./*
 
 ## Filenames beginning with dashes
 
-Filenames that start with `-` are parsed as flags by most commands.
+A filename beginning with `-` can be parsed as an option.
 
 ```bash
 # Bug — a file named '-rf' in the current directory causes 'rm -v -rf'
@@ -98,8 +92,7 @@ rm -v -- *
 
 ## "\$@" vs "$\*"
 
-`"$@"` preserves each argument as a separate word, including arguments that
-contain spaces. `"$*"` joins all arguments into one word, destroying spacing.
+`"$@"` preserves argument boundaries; `"$*"` joins all arguments into one word.
 
 ```bash
 # Correct — forward all arguments intact
@@ -125,8 +118,7 @@ show "foo bar" "baz"
 
 ## Unquoted variable expansion
 
-Unquoted variables undergo word splitting (on `IFS`) and glob expansion. Both
-produce silent, context-dependent bugs.
+Unquoted expansion performs word splitting and glob expansion.
 
 ```bash
 file="my report.txt"
@@ -159,8 +151,8 @@ echo "${OPTIONAL_VAR:-default_value}"
 
 ## set -e and conditional chains
 
-Commands inside `if`, `||`, and `&&` are exempt from `errexit`. This is correct
-for simple cases but can mask failures in chains:
+A command on the left of `||` or `&&` is exempt from `errexit`, which can hide
+a failed cleanup.
 
 ```bash
 # Bug — if cleanup fails, nothing reports it

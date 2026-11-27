@@ -172,8 +172,8 @@ jobs:
 
       - name: Lint
         run: |
-          shellcheck --severity=warning \
-            $(find . -name '*.sh' -not -path '*/vendor/*')
+          find . -name '*.sh' -not -path '*/vendor/*' \
+            -exec shellcheck --severity=warning {} +
 
       - name: Test
         run: bats tests/

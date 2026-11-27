@@ -65,11 +65,14 @@ if (( count > 10 )); then echo "too many"; fi
 
 ## cd failure
 
-`cd` with a bad path under `set -e` may not exit the script when `cd` appears
-inside a function or conditional. Always guard `cd` explicitly.
+`cd` with a bad path aborts under `set -e` unless it runs in an
+`errexit`-suppressed context: an `if`, `elif`, `while`, or `until` condition;
+the left side of an AND list or an OR list; a non-final pipeline stage; a
+command prefixed with `!`; or a function called from any of these. Always guard
+`cd` explicitly.
 
 ```bash
-# Risky — if cd fails silently, rm operates on the wrong directory
+# Risky — a plain cd failure aborts without a clear diagnostic
 cd "${target_dir}"
 rm -rf ./*
 
@@ -210,7 +213,7 @@ set -euo pipefail
 count=0
 
 (( count++ ))   # BUG — count is 0, so (( 0++ )) evaluates to 0 → exit 1 → script aborts
-(( count += 1 )) # BUG — same problem if count starts at -1 or resolves to 0
+(( count += 1 )) # BUG — exits 1 only when the result is 0, for example when count is -1
 (( total = a - b )) # BUG — if a == b the result is 0 → exit 1
 ```
 

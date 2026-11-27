@@ -68,8 +68,8 @@ echo 'price is $0.00 today'
 grep 'pattern with spaces'
 ```
 
-Use `"$@"` to forward arguments. Never use `$*` to pass argument lists — it
-collapses all args into one word under most quoting modes.
+Use `"$@"` to forward arguments. Never use `$*` to pass argument lists: `"$*"`
+joins all arguments into one word, while unquoted `$*` word-splits that word.
 
 ## Variable expansion
 
@@ -95,7 +95,7 @@ one stage per line with the pipe character leading the continuation:
 
 ```bash
 # Good — fits on one line
-cat file | grep pattern
+grep pattern file | sort
 
 # Good — long pipeline, pipe leads each continuation
 generate_report \

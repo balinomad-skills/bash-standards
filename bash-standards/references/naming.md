@@ -51,7 +51,8 @@ assign on separate lines to preserve exit status under `set -e`:
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 readonly LOG_FILE="/var/log/myapp.log"
 readonly TIMEOUT=30          # seconds before aborting the connection attempt
 readonly MAX_RETRIES=3
@@ -71,8 +72,9 @@ sleep "${RATE_LIMIT_WINDOW}"
 
 ## Library namespacing
 
-Prefix script-global variables and functions in library files (`.sh` files
-sourced by other scripts) with the library name to avoid collision:
+Prefix script-global variables in library files (`.sh` files sourced by other
+scripts) with an underscore and the library name, as in `_DB_HOST`. Prefix
+library functions with the library name, as in `db_connect`.
 
 ```bash
 # lib/db.sh

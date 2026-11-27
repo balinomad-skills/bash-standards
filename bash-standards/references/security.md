@@ -85,7 +85,7 @@ In log output, mask values rather than printing them:
 info "connecting with key: ${API_KEY}"
 
 # Good
-info "connecting with key: ${API_KEY:0:4}…[redacted]"
+info "connecting with key: [redacted]"
 ```
 
 ## Temporary files

@@ -51,8 +51,8 @@ compute() {
 }
 ```
 
-When capturing command output into a local variable, always declare and assign
-on separate lines. A combined `local var=$(cmd)` masks the exit status of `cmd`
+When capturing command output into a local variable, declare and assign on
+separate lines. A combined `local var=$(cmd)` masks the exit status of `cmd`
 because `local` itself exits 0 regardless:
 
 ```bash
@@ -67,6 +67,10 @@ process() {
   value=$(get_value)
 }
 ```
+
+An argument default is the exception. Keep a combined declaration such as
+`local prefix="${2:-$(basename "$1")}"` when the fallback value is not used
+for control flow. ShellCheck 0.11.0 does not flag this form.
 
 ## Docstring
 

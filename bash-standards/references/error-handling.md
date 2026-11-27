@@ -2,17 +2,16 @@
 
 ## Strict mode
 
-Enable strict mode immediately after the shebang. Use the verbose form for
-self-documenting scripts; use the compact form in utility scripts.
+Enable strict mode immediately after the shebang with `set -euo pipefail`.
 
 ```bash
 #!/usr/bin/env bash
+set -euo pipefail
+
+# Equivalent verbose form
 set -o errexit   # exit on any command failure
 set -o nounset   # exit on reference to an unbound variable
 set -o pipefail  # pipeline fails if any stage fails
-
-# Equivalent compact form
-set -euo pipefail
 ```
 
 `errexit` has one important interaction: commands in `if` conditions, `||`
@@ -54,8 +53,12 @@ on_error() {
 trap 'on_error ${LINENO} $?' ERR
 ```
 
-Never reset `trap '' EXIT` inside a subshell to suppress cleanup — it can
-prevent the parent's trap from receiving the exit signal.
+Each shell, including a subshell, has its own trap table. Setting
+`trap '' EXIT` in a subshell affects only that subshell's current `EXIT` trap;
+the parent's trap still runs.
+
+Never use `trap '' EXIT` in a subshell expecting it to suppress the parent's
+cleanup. It can only skip the subshell's own cleanup.
 
 ## Exit codes
 
@@ -105,10 +108,14 @@ info() {
 
 ## Checking return values
 
-Always check return values for commands that can fail silently:
+Always check return values for commands that can fail silently. A plain `cd`
+failure aborts under `set -e`. It is ignored only in an `errexit`-suppressed
+context: an `if`, `elif`, `while`, or `until` condition; the left side of an
+AND list or an OR list; a non-final pipeline stage; a command prefixed with
+`!`; or a function called from any of these.
 
 ```bash
-# Wrong — cd failure under certain shells is silent even with set -e
+# Wrong — a plain cd failure aborts without a clear diagnostic
 cd "${dir}"
 rm file
 

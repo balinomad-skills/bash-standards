@@ -2,8 +2,7 @@
 
 ## ShellCheck
 
-Run ShellCheck on every script before committing. Resolve all warnings — they
-indicate real bugs, not just style issues.
+Run ShellCheck on every script before committing. Resolve all warnings; they indicate real bugs, not just style issues.
 
 ```bash
 shellcheck script.sh
@@ -11,17 +10,14 @@ shellcheck -x script.sh              # follow 'source' directives
 shellcheck --severity=warning *.sh   # warning and above only
 ```
 
-When suppressing a specific check is genuinely justified, explain why in the
-same line:
+When suppressing a specific check is genuinely justified, explain why in the same line:
 
 ```bash
-# shellcheck disable=SC2206  # intentional word splitting: IFS-split on CSV field
+# shellcheck disable=SC2206  # intentional word splitting for CSV input
 read -ra fields <<< "${csv_line}"
 ```
 
-Never use `# shellcheck disable` as a way to silence warnings you do not
-understand. If ShellCheck fires on code that looks correct, read the linked
-wiki page — the bug is almost always real.
+Never use `# shellcheck disable` as a way to silence warnings you do not understand. If ShellCheck fires on code that looks correct, read the linked wiki page; the bug is almost always real.
 
 ## Syntax check
 
@@ -31,16 +27,13 @@ Run `bash -n` as a fast pre-flight check before executing a script in CI:
 bash -n script.sh && echo "syntax OK"
 ```
 
-`bash -n` parses without executing — it catches syntax errors but not runtime
-errors, so it complements ShellCheck rather than replacing it.
+`bash -n` parses without executing; it catches syntax errors but not runtime errors, so it complements ShellCheck rather than replacing it.
 
 ## Unit testing with BATS
 
-Use [BATS (Bash Automated Testing System)](https://github.com/bats-core/bats-core)
-for unit-style tests of individual functions. Structure tests to mirror the
-source tree:
+Use [BATS (Bash Automated Testing System)](https://github.com/bats-core/bats-core) for unit-style tests of individual functions. Structure tests to mirror the source tree:
 
-```
+```text
 project/
 ├── scripts/
 │   ├── deploy.sh
@@ -92,9 +85,7 @@ bats tests/ --tap          # TAP output for CI
 
 ## Dry-run pattern
 
-Add a `--dry-run` flag (and respect a `DRY_RUN` env var) in any script that
-makes destructive or irreversible changes. Route all side-effecting commands
-through a `run_cmd` wrapper:
+Add a `--dry-run` flag (and respect a `DRY_RUN` env var) in any script that makes destructive or irreversible changes. Route all side-effecting commands through a `run_cmd` wrapper:
 
 ```bash
 DRY_RUN="${DRY_RUN:-false}"
@@ -107,7 +98,7 @@ run_cmd() {
   fi
 }
 
-# Usage — the wrapper handles both modes transparently
+# Usage: the wrapper handles both modes transparently
 run_cmd rm -rf "${target_dir}"
 run_cmd aws s3 cp "${src}" "s3://${BUCKET}/${key}"
 ```
@@ -128,8 +119,7 @@ parse_args() {
 
 ## Debug mode
 
-Support a `DEBUG` environment variable that activates `set -x` tracing without
-modifying the script:
+Support a `DEBUG` environment variable that activates `set -x` tracing without modifying the script:
 
 ```bash
 #!/usr/bin/env bash
@@ -181,9 +171,7 @@ jobs:
 
 ## Testing functions in isolation
 
-Design every function to be testable by sourcing the script and calling the
-function directly. The sourced script must use the `main "$@"` guard (see
-functions.md) so sourcing does not trigger execution:
+Design every function to be testable by sourcing the script and calling the function directly. The sourced script must use the `main "$@"` guard (see functions.md) so sourcing does not trigger execution:
 
 ```bash
 # In a BATS test or interactive shell

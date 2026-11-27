@@ -25,7 +25,7 @@ This skill covers Bash source code only. For Markdown documentation alongside sc
 
 Wait for confirmation before applying any assumption-driven change.
 
-## Reference files ; load based on task
+## Reference files: load based on task
 
 | Task                                       | Read                                                                                                             |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |

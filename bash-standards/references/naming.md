@@ -2,8 +2,7 @@
 
 ## Functions
 
-Use `snake_case`. Start names with a verb that describes what the function
-does. Prefix boolean-style functions with `is_`, `has_`, or `can_`.
+Use `snake_case`. Start names with a verb that describes what the function does. Prefix boolean-style functions with `is_`, `has_`, or `can_`.
 
 ```bash
 # Good
@@ -15,37 +14,31 @@ has_permission()   { … }
 can_connect()      { … }
 
 # Bad
-args()             { … }   # noun only — ambiguous intent
+args()             { … }   # noun only: ambiguous intent
 ParseArgs()        { … }   # wrong case
 process()          { … }   # too generic to be meaningful
 ```
 
 ## Variables
 
-Local function variables: `snake_case` (lowercase).
-Script-level and global variables: `UPPER_SNAKE_CASE`.
+Local function variables: `snake_case` (lowercase). Script-level and global variables: `UPPER_SNAKE_CASE`.
 
 ```bash
-readonly CONFIG_DIR="/etc/myapp"      # global constant — UPPER_SNAKE_CASE
+readonly CONFIG_DIR="/etc/myapp"      # global constant: UPPER_SNAKE_CASE
 
 process_file() {
-  local file_path="$1"               # local — snake_case
+  local file_path="$1"               # local: snake_case
   local line_count
   line_count=$(wc -l < "${file_path}")
   echo "${line_count}"
 }
 ```
 
-Never reuse a variable name for a different purpose within the same scope.
-Never shadow environment variables or shell built-ins:
-`PATH`, `HOME`, `USER`, `SHELL`, `IFS`, `PS1`, `SECONDS`, `RANDOM`,
-`PIPESTATUS`, `LINENO`, `FUNCNAME`, `BASH_SOURCE`.
+Never reuse a variable name for a different purpose within the same scope. Never shadow environment variables or shell built-ins: `PATH`, `HOME`, `USER`, `SHELL`, `IFS`, `PS1`, `SECONDS`, `RANDOM`, `PIPESTATUS`, `LINENO`, `FUNCNAME`, `BASH_SOURCE`.
 
 ## Constants
 
-Declare constants with `readonly` (or `declare -r`) immediately after the
-strict mode block. For constants whose value requires a subshell, declare and
-assign on separate lines to preserve exit status under `set -e`:
+Declare constants with `readonly` (or `declare -r`) immediately after the strict mode block. For constants whose value requires a subshell, declare and assign on separate lines to preserve exit status under `set -e`:
 
 ```bash
 #!/usr/bin/env bash
@@ -58,8 +51,7 @@ readonly TIMEOUT=30          # seconds before aborting the connection attempt
 readonly MAX_RETRIES=3
 ```
 
-Use named constants for every magic number. A bare `sleep 300` or
-`(( count > 47 ))` is a maintenance hazard.
+Use named constants for every magic number. A bare `sleep 300` or `(( count > 47 ))` is a maintenance hazard.
 
 ```bash
 # Bad
@@ -72,9 +64,7 @@ sleep "${RATE_LIMIT_WINDOW}"
 
 ## Library namespacing
 
-Prefix script-global variables in library files (`.sh` files sourced by other
-scripts) with an underscore and the library name, as in `_DB_HOST`. Prefix
-library functions with the library name, as in `db_connect`.
+Prefix script-global variables in library files (`.sh` files sourced by other scripts) with an underscore and the library name, as in `_DB_HOST`. Prefix library functions with the library name, as in `db_connect`.
 
 ```bash
 # lib/db.sh
@@ -87,8 +77,6 @@ db_disconnect() { … }
 
 ## Source file names
 
-Executables: no extension, or `.sh` if a build rule renames it.
-Libraries (sourced but not executed directly): `.sh` extension, not executable
-(`chmod -x lib/utils.sh`).
+Executables: no extension, or `.sh` if a build rule renames it. Libraries (sourced but not executed directly): `.sh` extension, not executable (`chmod -x lib/utils.sh`).
 
 Use `snake_case` for all file names. Avoid spaces and uppercase in file names.

@@ -1,0 +1,92 @@
+# Naming conventions
+
+## Functions
+
+Use `snake_case`. Start names with a verb that describes what the function
+does. Prefix boolean-style functions with `is_`, `has_`, or `can_`.
+
+```bash
+# Good
+parse_args()       { … }
+create_temp_dir()  { … }
+validate_input()   { … }
+is_installed()     { … }   # returns 0 for true, non-zero for false
+has_permission()   { … }
+can_connect()      { … }
+
+# Bad
+args()             { … }   # noun only — ambiguous intent
+ParseArgs()        { … }   # wrong case
+process()          { … }   # too generic to be meaningful
+```
+
+## Variables
+
+Local function variables: `snake_case` (lowercase).
+Script-level and global variables: `UPPER_SNAKE_CASE`.
+
+```bash
+readonly CONFIG_DIR="/etc/myapp"      # global constant — UPPER_SNAKE_CASE
+
+process_file() {
+  local file_path="$1"               # local — snake_case
+  local line_count
+  line_count=$(wc -l < "${file_path}")
+  echo "${line_count}"
+}
+```
+
+Never reuse a variable name for a different purpose within the same scope.
+Never shadow environment variables or shell built-ins:
+`PATH`, `HOME`, `USER`, `SHELL`, `IFS`, `PS1`, `SECONDS`, `RANDOM`,
+`PIPESTATUS`, `LINENO`, `FUNCNAME`, `BASH_SOURCE`.
+
+## Constants
+
+Declare constants with `readonly` (or `declare -r`) immediately after the
+strict mode block. For constants whose value requires a subshell, declare and
+assign on separate lines to preserve exit status under `set -e`:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly LOG_FILE="/var/log/myapp.log"
+readonly TIMEOUT=30          # seconds before aborting the connection attempt
+readonly MAX_RETRIES=3
+```
+
+Use named constants for every magic number. A bare `sleep 300` or
+`(( count > 47 ))` is a maintenance hazard.
+
+```bash
+# Bad
+sleep 300
+
+# Good
+readonly RATE_LIMIT_WINDOW=300   # API allows 1 call per 5 minutes
+sleep "${RATE_LIMIT_WINDOW}"
+```
+
+## Library namespacing
+
+Prefix script-global variables and functions in library files (`.sh` files
+sourced by other scripts) with the library name to avoid collision:
+
+```bash
+# lib/db.sh
+_DB_HOST=""
+_DB_PORT=5432
+
+db_connect()    { … }
+db_disconnect() { … }
+```
+
+## Source file names
+
+Executables: no extension, or `.sh` if a build rule renames it.
+Libraries (sourced but not executed directly): `.sh` extension, not executable
+(`chmod -x lib/utils.sh`).
+
+Use `snake_case` for all file names. Avoid spaces and uppercase in file names.

@@ -1,0 +1,185 @@
+# Functions
+
+## Declaration style
+
+For new files and new projects with no established convention, use the
+POSIX-compatible parenthesis form without the `function` keyword:
+
+```bash
+do_thing() {
+  …
+}
+```
+
+If a file already uses the `function` keyword throughout, match it:
+
+```bash
+function do_thing() {
+  …
+}
+```
+
+Never mix both forms in the same file. On a new file in an existing project,
+match the dominant pattern in the rest of the codebase. When no pattern exists,
+default to the parenthesis form.
+
+## Local variables
+
+Declare every variable created inside a function as `local`. Not doing so
+leaks the variable into the global scope and creates hard-to-trace bugs across
+function calls.
+
+```bash
+# Bad — 'i' and 'result' are global after this returns
+compute() {
+  i=0
+  result=""
+  for i in "$@"; do
+    result+="${i} "
+  done
+  echo "${result}"
+}
+
+# Good
+compute() {
+  local i
+  local result=""
+  for i in "$@"; do
+    result+="${i} "
+  done
+  echo "${result}"
+}
+```
+
+When capturing command output into a local variable, always declare and assign
+on separate lines. A combined `local var=$(cmd)` masks the exit status of `cmd`
+because `local` itself exits 0 regardless:
+
+```bash
+# Bad — exit status of 'get_value' is swallowed by 'local'
+process() {
+  local value=$(get_value)
+}
+
+# Good — exit status of 'get_value' is visible to set -e
+process() {
+  local value
+  value=$(get_value)
+}
+```
+
+## Docstring
+
+Every non-trivial function, and every function in a library, must have a header
+comment documenting its contract. The comment must be enough for a caller to
+use the function without reading its body.
+
+```bash
+#######################################
+# Sync a local directory to S3.
+# Globals:
+#   AWS_REGION
+#   S3_BUCKET
+# Arguments:
+#   $1  Local source directory path
+#   $2  (optional) S3 key prefix; defaults to the directory basename
+# Outputs:
+#   Progress lines to STDOUT
+# Returns:
+#   0 on success
+#   1 if source directory does not exist
+#   2 if aws CLI is not installed
+#######################################
+sync_to_s3() {
+  local src_dir="$1"
+  local prefix="${2:-$(basename "${src_dir}")}"
+
+  if [[ ! -d "${src_dir}" ]]; then
+    err "source directory not found: ${src_dir}"
+    return 1
+  fi
+  if ! command -v aws &>/dev/null; then
+    err "aws CLI is required but not installed"
+    return 2
+  fi
+  aws s3 sync "${src_dir}" "s3://${S3_BUCKET}/${prefix}" --region "${AWS_REGION}"
+}
+```
+
+## Function location
+
+Define all functions before the first call site. Group utilities before the
+functions that depend on them. Define `main` last.
+
+```bash
+# Order: utilities → domain logic → entry point
+log()        { … }
+cleanup()    { … }
+parse_args() { … }
+run_sync()   { … }   # calls log, cleanup
+main()       { … }   # calls parse_args, run_sync
+
+main "$@"
+```
+
+## main()
+
+Any script containing more than one function must define a `main()` function
+and call it at the end of the file. This makes the script sourceable in test
+harnesses without executing logic.
+
+```bash
+main() {
+  parse_args "$@"
+  validate_env
+  run_pipeline
+}
+
+main "$@"
+```
+
+## Single responsibility
+
+Each function must do exactly one thing, describable in a single sentence. When
+you cannot describe a function without the word "and", split it into two.
+
+```bash
+# Bad — does setup AND processing AND cleanup
+run_job() {
+  setup_dirs
+  process_files
+  send_report
+  cleanup_dirs
+}
+
+# Good — orchestrates; each step is in its own function
+run_job() {
+  setup_dirs
+  process_files
+  send_report
+}
+# cleanup_dirs is registered with trap in main, not called here
+```
+
+## Output conventions
+
+- STDOUT: data the caller or user consumes.
+- STDERR: progress, warnings, and errors.
+- Return 0 for success, non-zero for failure.
+- When returning an error, always emit an error message to STDERR in the same
+  call — do not return 1 silently and expect the caller to diagnose it.
+
+```bash
+# Bad — caller has no information about what failed
+open_config() {
+  [[ -f "${config}" ]] || return 1
+}
+
+# Good
+open_config() {
+  if [[ ! -f "${config}" ]]; then
+    err "config file not found: ${config}"
+    return 1
+  fi
+}
+```

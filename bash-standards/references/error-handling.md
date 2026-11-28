@@ -63,18 +63,19 @@ Never use `trap '' EXIT` in a subshell to suppress the parent's cleanup. The com
 
 ## Exit codes
 
-Use standard POSIX exit codes for consistency with the shell ecosystem:
+Use these conventional exit codes for consistency with the shell ecosystem:
 
-| Code  | Meaning                                    |
-| ----- | ------------------------------------------ |
-| 0     | Success                                    |
-| 1     | General error                              |
-| 2     | Misuse of a shell built-in or bad argument |
-| 126   | Command found but not executable           |
-| 127   | Command not found                          |
-| 128+N | Terminated by signal N                     |
+| Code  | Meaning                                        |
+| ----- | ---------------------------------------------- |
+| 0     | Success                                        |
+| 1     | General error                                  |
+| 2     | Misuse of a shell built-in or invalid dispatch |
+| 64    | CLI usage error                                |
+| 126   | Command found but not executable               |
+| 127   | Command not found                              |
+| 128+N | Terminated by signal N                         |
 
-Define named constants for domain-specific error codes. Never use bare integers in exit calls:
+Define named constants for domain-specific error codes. Never use a bare integer when a named constant applies:
 
 ```bash
 readonly E_NOT_FOUND=10

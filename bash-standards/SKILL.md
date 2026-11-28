@@ -1,7 +1,7 @@
 ---
 name: bash-standards
 description: |
-    Triggers on all Bash scripting tasks: writing, reviewing, debugging, and improving shell scripts. Also triggers when .sh files are present, or when the user mentions bash, shell script, shebang, shellcheck, set -euo pipefail, trap, getopts, or asks to automate tasks with a shell. Keywords: bash, shell script, .sh, shell automation, shellcheck, CI script, DevOps bash, bash function, bash array, bash error handling. Does not apply to sh/zsh/fish/PowerShell scripts, general Linux command-line questions with no scripting component, or tasks where Go, Python, or another language skill is already active for the same file.
+    Triggers on all Bash scripting tasks: writing, reviewing, debugging, and improving shell scripts. Provides Bash coding standards for correctness, portability, security, error handling, argument parsing, and testing. Also triggers when .sh files are present, or when the user mentions bash, shell script, shebang, shellcheck, set -euo pipefail, trap, getopts, or asks to automate tasks with a shell. Keywords: bash, shell script, .sh, shell automation, shellcheck, CI script, DevOps bash, bash function, bash array, bash error handling. Does not apply to sh/zsh/fish/PowerShell scripts, general Linux command-line questions with no scripting component, or tasks where Go, Python, or another language skill is already active for the same file.
 license: MIT
 metadata:
     version: 1.0.0
@@ -18,7 +18,7 @@ This skill covers Bash source code only. For Markdown documentation alongside sc
 ## Behaviour (always applies)
 
 - Skip shell basics unless asked.
-- Determine the minimum Bash version before producing code. Use `BASH_VERSION`, the CI matrix, the container base image, project documentation, or an explicit user statement as a signal. Treat `BASH_VERSION` as the running shell only, not the target.
+- Determine the minimum Bash version before producing code. Use the CI matrix, the container base image, project documentation, or an explicit user statement as a signal. Use `BASH_VERSION` only to identify the running shell. Confirm the target separately.
 - If no target is detected, ask: "No Bash version detected. What is the minimum target version?" If the user asks for guidance, list versions with trade-offs. Do not assume a default. Announce the confirmed version before producing code.
 - If you can answer a request correctly without clarification, answer it. Ask only when the missing information affects correctness, behaviour, or API design. When you must ask:
     1. State the blocking question(s) explicitly.
@@ -29,21 +29,27 @@ Wait for confirmation before applying any assumption-driven change.
 
 ## Reference files: load based on task
 
-| Task                                          | Read                                                                                                                                           |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing a new script from scratch             | `references/error-handling.md` + `references/naming.md` + `references/formatting.md` + `references/functions.md` + `references/portability.md` |
-| Code review that fits no single row           | the reference files relevant to the code under review                                                                                          |
-| Security audit or hardening a script          | `references/security.md` + `references/pitfalls.md`                                                                                            |
-| Error handling, traps, or exit codes only     | `references/error-handling.md`                                                                                                                 |
-| Testing, CI integration, or linting           | `references/testing.md`                                                                                                                        |
-| Naming, style, or formatting question only    | `references/naming.md` + `references/formatting.md`                                                                                            |
-| Bash version or GNU/BSD utility question only | `references/portability.md`                                                                                                                    |
-| Debugging or fixing a broken script           | `references/pitfalls.md` + `references/error-handling.md` + `references/testing.md`                                                            |
-| General bash question (no code provided)      | `references/formatting.md` only                                                                                                                |
+| Primary task                                                 | Read                                                                                                                                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing a new script from scratch                            | `references/error-handling.md` + `references/naming.md` + `references/formatting.md` + `references/functions.md` + `references/arguments.md` + `references/portability.md` |
+| Reviewing, debugging, fixing, or changing an existing script | `references/pitfalls.md` + `references/error-handling.md` + `references/testing.md`                                                                                        |
+| General Bash question with no code                           | `references/formatting.md` only                                                                                                                                            |
+| Fallback: any other Bash task with code                      | the reference files relevant to the task                                                                                                                                   |
 
-Specific rows take precedence over the debugging row. Use the debugging row only when no specific row applies.
+Choose one primary row. Use the fallback only when no primary row applies.
 
-Load only what the task requires. Never pre-load all files.
+| Topic                                       | Add                                                                         |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| Security audit or hardening                 | `references/security.md` + `references/pitfalls.md` (if not already loaded) |
+| Argument parsing, options, or usage text    | `references/arguments.md`                                                   |
+| Error handling, traps, or exit codes        | `references/error-handling.md`                                              |
+| Testing, CI integration, or linting         | `references/testing.md`                                                     |
+| Naming, style, or formatting                | `references/naming.md` + `references/formatting.md`                         |
+| Bash version or GNU/BSD utility differences | `references/portability.md`                                                 |
+
+Add every topic row that the task explicitly covers. Do not add a topic row that the task does not cover.
+
+Load only what the task requires. Never pre-load all files. Do not load a file twice.
 
 ## Rules that always apply
 

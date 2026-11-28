@@ -10,15 +10,15 @@ parse_args() {
 
   if [[ -z "${port}" ]]; then
     err "usage: ${0##*/} <port>"
-    exit 2
+    exit 64
   fi
   if ! [[ "${port}" =~ ^[0-9]+$ ]]; then
     err "port must be a positive integer, got: ${port}"
-    exit 2
+    exit 64
   fi
   if (( port < 1 || port > 65535 )); then
     err "port out of range (1–65535): ${port}"
-    exit 2
+    exit 64
   fi
 
   readonly PORT="${port}"

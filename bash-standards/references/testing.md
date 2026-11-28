@@ -107,12 +107,13 @@ Parse the flag in `parse_args`:
 
 ```bash
 parse_args() {
-  while [[ $# -gt 0 ]]; do
+  while (($#)); do
     case "$1" in
-      --dry-run) DRY_RUN=true ;;
-      *) err "unknown option: $1"; exit 2 ;;
+      --dry-run) DRY_RUN=true; shift ;;
+      --) shift; break ;;
+      -?*) err "unknown option: $1"; exit 64 ;;
+      *) break ;;
     esac
-    shift
   done
 }
 ```

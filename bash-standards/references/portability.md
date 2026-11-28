@@ -52,7 +52,7 @@ Features after Bash 5.1 are outside this matrix.
 | Feature                   | Bash 3.2 fallback                                                   |
 | ------------------------- | ------------------------------------------------------------------- |
 | Associative arrays        | `case` dispatch or parallel indexed arrays.                         |
-| `mapfile` and `readarray` | `while IFS= read -r line; do arr+=("$line"); done < file`           |
+| `mapfile` and `readarray` | Use the `mapfile` fallback below.                                   |
 | Negative index            | `${arr[${#arr[@]}-1]}`                                              |
 | `wait -n`                 | Wait for all children, or poll `jobs -pr`.                          |
 | `local -n`                | Pass values explicitly. Never use `eval`.                           |
@@ -61,6 +61,14 @@ Features after Bash 5.1 are outside this matrix.
 | `globstar`                | Use `find`.                                                         |
 | `EPOCHSECONDS`            | Use `date +%s`.                                                     |
 | `SRANDOM`                 | Read from `/dev/urandom` with `od`. `$RANDOM` is not cryptographic. |
+
+Bash 3.2 `mapfile` and `readarray` fallback:
+
+```bash
+while IFS= read -r line || [[ -n "${line}" ]]; do
+  arr+=("${line}")
+done < file
+```
 
 Test the command substitution status under Bash 3.2:
 

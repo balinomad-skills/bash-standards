@@ -13,11 +13,13 @@ metadata:
 
 ## Scope
 
-This skill covers Bash source code only. For Markdown documentation alongside scripts, follow the repository's Markdown conventions. For architecture decisions that span multiple languages, apply this skill only to the Bash components.
+This skill covers Bash source code only. For Markdown documentation alongside scripts, follow the conventions of the repository or project where the script is used. For architecture decisions that span multiple languages, apply this skill only to the Bash components.
 
 ## Behaviour (always applies)
 
 - Skip shell basics unless asked.
+- Determine the minimum Bash version before producing code. Use `BASH_VERSION`, the CI matrix, the container base image, project documentation, or an explicit user statement as a signal. Treat `BASH_VERSION` as the running shell only, not the target.
+- If no target is detected, ask: "No Bash version detected. What is the minimum target version?" If the user asks for guidance, list versions with trade-offs. Do not assume a default. Announce the confirmed version before producing code.
 - If you can answer a request correctly without clarification, answer it. Ask only when the missing information affects correctness, behaviour, or API design. When you must ask:
     1. State the blocking question(s) explicitly.
     2. Explain briefly why it matters and what it affects.
@@ -30,13 +32,15 @@ Wait for confirmation before applying any assumption-driven change.
 | Task                                       | Read                                                                                                             |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | Writing a new script from scratch          | `references/error-handling.md` + `references/naming.md` + `references/formatting.md` + `references/functions.md` |
-| Reviewing or improving an existing script  | all 7 reference files                                                                                            |
+| Code review that fits no single row        | the reference files relevant to the code under review                                                            |
 | Security audit or hardening a script       | `references/security.md` + `references/pitfalls.md`                                                              |
 | Error handling, traps, or exit codes only  | `references/error-handling.md`                                                                                   |
 | Testing, CI integration, or linting        | `references/testing.md`                                                                                          |
 | Naming, style, or formatting question only | `references/naming.md` + `references/formatting.md`                                                              |
-| Debugging or fixing a broken script        | `references/pitfalls.md` + `references/error-handling.md`                                                        |
+| Debugging or fixing a broken script        | `references/pitfalls.md` + `references/error-handling.md` + `references/testing.md`                              |
 | General bash question (no code provided)   | `references/formatting.md` only                                                                                  |
+
+Specific rows take precedence over the debugging row. Use the debugging row only when no specific row applies.
 
 Load only what the task requires. Never pre-load all files.
 

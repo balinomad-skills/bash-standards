@@ -73,8 +73,10 @@ echo "$name_backup"     # Bad: reads as the variable 'name_backup'
 Always double-quote command substitution when assigning to a variable:
 
 ```bash
-now="$(date --iso-8601=seconds)"   # Good
+now="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"   # Good: portable ISO 8601 UTC
 ```
+
+`--iso-8601` is a GNU `date` extension. macOS `date` does not provide it.
 
 ## Pipelines
 
@@ -163,11 +165,11 @@ result="`some_command \`inner_command\``"     # Bad
 
 ## Arithmetic
 
-Use `((…))` for all integer arithmetic. Never use `expr` or `let`:
+Use `$((…))` for arithmetic values and `((…))` for arithmetic conditions. Under `set -e`, a standalone `((…))` that evaluates to zero makes the shell exit. Never use `expr` or `let`:
 
 ```bash
-(( total = base + tax ))
-(( i++ ))
+total=$(( base + tax ))
+i=$(( i + 1 ))
 result=$(( width * height ))
 
 # Bad

@@ -241,17 +241,18 @@ done
 
 Several standard commands exit non-zero in non-error situations. Under `set -e`, each one is a latent crash. Know the list and guard each command as the table shows.
 
-| Command                 | Non-zero exit meaning                         | Safe pattern                                     |
-| ----------------------- | --------------------------------------------- | ------------------------------------------------ |
-| `grep`                  | 1 = no match, 2 = error                       | `grep … \|\| true` or check `[[ $? -le 1 ]]`     |
-| `diff`                  | 1 = files differ, 2 = error                   | `diff … \|\| [[ $? -eq 1 ]]`                     |
-| `pkill` / `killall`     | 1 = no matching process                       | `pkill … \|\| true`                              |
-| `flock`                 | 1 = lock not acquired (with `-n`)             | guard with `if flock -n …`                       |
-| `read`                  | 1 = EOF reached                               | `while read -r line \|\| [[ -n "${line}" ]]; do` |
-| `mapfile` / `readarray` | non-zero on empty input in some bash versions | `mapfile … \|\| true`                            |
-| `(( expr ))`            | 1 = expression evaluates to 0                 | `(( expr )) \|\| true`                           |
-| `type -P`               | 1 = command not found                         | use inside `if` or check `\|\| true`             |
-| `wait $pid`             | inherits the exit code of the waited process  | capture and test explicitly                      |
+| Command             | Non-zero exit meaning                        | Safe pattern                                     |
+| ------------------- | -------------------------------------------- | ------------------------------------------------ |
+| `grep`              | 1 = no match, 2 = error                      | `grep … \|\| true` or check `[[ $? -le 1 ]]`     |
+| `diff`              | 1 = files differ, 2 = error                  | `diff … \|\| [[ $? -eq 1 ]]`                     |
+| `pkill` / `killall` | 1 = no matching process                      | `pkill … \|\| true`                              |
+| `flock`             | 1 = lock not acquired (with `-n`)            | guard with `if flock -n …`                       |
+| `read`              | 1 = EOF reached                              | `while read -r line \|\| [[ -n "${line}" ]]; do` |
+| `(( expr ))`        | 1 = expression evaluates to 0                | `(( expr )) \|\| true`                           |
+| `type -P`           | 1 = command not found                        | use inside `if` or check `\|\| true`             |
+| `wait $pid`         | inherits the exit code of the waited process | capture and test explicitly                      |
+
+`mapfile` and `readarray` return 0 on empty input in Bash 4.0 through 5.3. Do not add `|| true`, because that guard hides read failures. If a specific Bash build returns non-zero, name that build and guard only that build.
 
 ```bash
 # grep: capturing match count without crashing on no-match

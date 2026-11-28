@@ -134,6 +134,8 @@ Invocation:
 DEBUG=true ./script.sh arg1 arg2
 ```
 
+`set -x` prints commands and their expanded arguments. Never enable `DEBUG` when any of these contain secrets: arguments, environment variables, or files. Keep `DEBUG` off in production.
+
 To trace only a specific section:
 
 ```bash

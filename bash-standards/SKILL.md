@@ -18,7 +18,7 @@ This skill covers Bash source code only. For Markdown documentation alongside sc
 ## Behaviour (always applies)
 
 - Skip shell basics unless asked.
-- If a request can be answered correctly without clarification, answer it. Ask only when the missing information affects correctness, behaviour, or API design. When you must ask:
+- If you can answer a request correctly without clarification, answer it. Ask only when the missing information affects correctness, behaviour, or API design. When you must ask:
     1. State the blocking question(s) explicitly.
     2. Explain briefly why it matters and what it affects.
     3. List options with trade-offs and a recommended default.
@@ -43,7 +43,7 @@ Load only what the task requires. Never pre-load all files.
 ## Rules that always apply
 
 - Every script starts with `#!/usr/bin/env bash`.
-- Strict mode is enabled immediately after the shebang: `set -euo pipefail`.
+- Enable strict mode immediately after the shebang with `set -euo pipefail`.
 - All error messages go to STDERR. Normal output goes to STDOUT.
 - Never produce code that fails ShellCheck at warning level or above.
 - Never use `eval`.

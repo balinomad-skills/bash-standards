@@ -8,13 +8,13 @@ Always use the env-portable form:
 #!/usr/bin/env bash
 ```
 
-Never use `#!/bin/bash`. It assumes bash lives at `/bin/bash`, which breaks on macOS with Homebrew bash, NixOS, and many container base images.
+Never use `#!/bin/bash`. It assumes bash lives at `/bin/bash`. That assumption breaks on macOS with Homebrew bash, NixOS, and many container base images.
 
 ## Indentation
 
-Do not switch indentation style mid-file or mid-project. If an existing file uses 2 spaces, continue with 2 spaces. If it uses 4 spaces or tabs, match that. When starting a new project or file with no established convention, choose one style and apply it everywhere; the choice itself matters less than the consistency.
+Do not switch indentation style mid-file or mid-project. If an existing file uses 2 spaces, continue with 2 spaces. If it uses 4 spaces or tabs, match that. When you start a new project or file with no established convention, choose one style and apply it everywhere. The choice matters less than the consistency.
 
-The only mandatory exception: use a literal tab (never spaces) for the body of a `<<-` tab-indented here-document.
+Use a literal tab (never spaces) for the body of a `<<-` tab-indented here-document. This is the only mandatory exception.
 
 ## Line length
 
@@ -29,7 +29,7 @@ curl \
   "${API_ENDPOINT}/data"
 ```
 
-Paths and URLs may exceed 80 chars when they cannot sensibly be split. Assign them to a named variable first:
+Paths and URLs may exceed 80 characters when you cannot split them without harming readability. Assign them to a named variable first:
 
 ```bash
 # Good
@@ -52,18 +52,18 @@ echo $message
 rm -f $temp_dir/$filename
 ```
 
-Use single quotes for literal strings where no substitution is intended:
+Use single quotes for literal strings that need no shell expansion:
 
 ```bash
 echo 'price is $0.00 today'
 grep 'pattern with spaces'
 ```
 
-Use `"$@"` to forward arguments. Never use `$*` to pass argument lists: `"$*"` joins all arguments into one word, while unquoted `$*` word-splits that word.
+Use `"$@"` to forward arguments. Never use `$*` to pass argument lists. `"$*"` joins all arguments into one word. Unquoted `$*` word-splits that word.
 
 ## Variable expansion
 
-Prefer brace-delimited expansion: `"${var}"` over `"$var"`. Braces are required to avoid ambiguity with concatenation and to keep the style consistent across all usages.
+Prefer brace-delimited expansion: `"${var}"` over `"$var"`. Use braces to avoid ambiguity with concatenation and to keep the style consistent across all usages.
 
 ```bash
 echo "${name}_backup"   # Good: braces prevent name_backup ambiguity
@@ -78,7 +78,7 @@ now="$(date --iso-8601=seconds)"   # Good
 
 ## Pipelines
 
-Keep a pipeline on one line when it fits within 80 chars. Otherwise split at one stage per line with the pipe character leading the continuation:
+Keep a pipeline on one line when it fits within 80 characters. Otherwise split at one stage per line with the pipe character at the start of each continuation line:
 
 ```bash
 # Good: fits on one line
@@ -109,7 +109,7 @@ done
 
 ## Case statements
 
-Indent alternatives one level from `case`. Use `;;` on its own line for multi-line branches; on the same line for single-statement branches:
+Indent alternatives one level from `case`. Put `;;` on its own line for multi-line branches. Put `;;` on the same line for single-statement branches. The example below shows both forms:
 
 ```bash
 case "${action}" in
@@ -130,7 +130,7 @@ esac
 
 ## Conditional tests
 
-Use `[[…]]` for all conditional tests. Never use `[…]`, `test`, or `/usr/bin/[`; `[[…]]` avoids word splitting, handles empty strings correctly, and supports regex matching.
+Use `[[…]]` for all conditional tests. Never use `[…]`, `test`, or `/usr/bin/[`. `[[…]]` avoids word splitting, handles empty strings correctly, and supports regex matching.
 
 ```bash
 # Good
@@ -143,14 +143,14 @@ if [ -f "$file" ]; then … fi
 if test -f "$file"; then … fi
 ```
 
-Use `-eq`, `-gt`, `-lt`, `-ge`, `-le` for integer comparisons inside `[[…]]`. Use `((…))` for arithmetic expressions; it reads more naturally and supports C-style operators:
+Use `-eq`, `-gt`, `-lt`, `-ge`, `-le` for integer comparisons inside `[[…]]`. Use `((…))` for arithmetic expressions. It reads more naturally and supports C-style operators:
 
 ```bash
 if [[ "${count}" -gt 0 ]]; then … fi   # OK in [[]]
 if (( count > 0 )); then … fi          # Preferred for arithmetic
 ```
 
-Never use `<` or `>` inside `[[…]]` for numbers; they perform lexicographic comparison. See pitfalls.md for examples of the resulting bug.
+Never use `<` or `>` inside `[[…]]` for numbers. They perform lexicographic comparison. See pitfalls.md for examples of the resulting bug.
 
 ## Command substitution
 

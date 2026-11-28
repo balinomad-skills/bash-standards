@@ -27,7 +27,7 @@ readarray -t lines < <(your_command)
 echo "${lines[-1]}"   # last element
 ```
 
-## local masking command exit status
+## `local` masks command exit status
 
 `local var=$(cmd)` hides the exit status of `cmd` from `set -e`.
 
@@ -75,7 +75,7 @@ rm -rf ./*
 
 ## Filenames beginning with dashes
 
-A filename beginning with `-` can be parsed as an option.
+A command can parse a filename beginning with `-` as an option.
 
 ```bash
 # Bug: a file named '-rf' in the current directory causes 'rm -v -rf'
@@ -90,7 +90,7 @@ rm -v -- *
 
 ## "$@" vs "$*"
 
-`"$@"` preserves argument boundaries; `"$*"` joins all arguments into one word.
+`"$@"` preserves argument boundaries. `"$*"` joins all arguments into one word.
 
 ```bash
 # Correct: forward all arguments intact
@@ -148,7 +148,7 @@ echo "${OPTIONAL_VAR:-default_value}"
 
 ## set -e and conditional chains
 
-A command on the left of `||` or `&&` is exempt from `errexit`, which can hide a failed cleanup.
+`errexit` does not exit when a command on the left of `||` or `&&` fails. This behavior can hide a failed cleanup.
 
 ```bash
 # Bug: if cleanup fails, nothing reports it
@@ -160,7 +160,7 @@ main_cmd || { cleanup; exit 1; }
 
 ## Modifying readonly variables
 
-`readonly` variables cannot be reassigned. Attempting to do so is a fatal runtime error, not a warning.
+A script cannot reassign a `readonly` variable. An attempt to reassign the variable is a fatal runtime error, not a warning.
 
 ```bash
 readonly CONFIG="/etc/app.conf"
@@ -190,7 +190,7 @@ shopt -u nullglob
 
 ## Arithmetic expressions that evaluate to zero exit non-zero
 
-`(( expr ))` uses the arithmetic result as the exit status: a result of 0 (mathematically zero / false) exits 1, which triggers `set -e`. This is the most common cause of surprise crashes under strict mode.
+`(( expr ))` uses the arithmetic result as the exit status. A result of 0 (mathematically zero or false) exits 1, which triggers `set -e`. This is the most common cause of surprise crashes under strict mode.
 
 ```bash
 set -euo pipefail
@@ -201,7 +201,7 @@ count=0
 (( total = a - b )) # BUG: if a == b the result is 0 → exit 1
 ```
 
-The fix is to chain with `|| true` to explicitly absorb the non-zero exit when the zero-result is mathematically valid and not an error condition:
+Chain with `|| true` to absorb the non-zero exit. Use this form when the zero-result is mathematically valid and not an error:
 
 ```bash
 (( count++ )) || true          # Safe: zero result is not an error
@@ -213,7 +213,7 @@ The fix is to chain with `|| true` to explicitly absorb the non-zero exit when t
 (( ++count ))                  # Safe only if count >= 0 beforehand; still risky
 ```
 
-The `|| true` form is always the clearest. Add a comment when the variable could legitimately reach zero to explain why the suppression is intentional:
+Use the `|| true` form by default. Add a comment when the variable could legitimately reach zero to explain why the suppression is intentional:
 
 ```bash
 # count starts at 0; increment before first use: zero result is expected here
@@ -222,7 +222,7 @@ The `|| true` form is always the clearest. Add a comment when the variable could
 
 ### When to use `(( ))` vs `[[ ]]` arithmetic
 
-Use `(( ))` for mutation (increment, decrement, compound assignment). Use `[[ -gt / -eq / … ]]` or `(( ))` inside `if` for comparisons; `if` suppresses `errexit` so a zero comparison result is safe there:
+Use `(( ))` for mutation (increment, decrement, compound assignment). Use `[[ -gt / -eq / … ]]` or `(( ))` inside `if` for comparisons. `if` suppresses `errexit`, so a zero comparison result is safe there:
 
 ```bash
 # Safe: 'if' context suppresses errexit regardless of result
@@ -239,7 +239,7 @@ done
 
 ## Commands with legitimate non-zero exits
 
-Several standard commands exit non-zero in non-error situations. Under `set -e`, each one is a latent crash. Know the list and guard accordingly.
+Several standard commands exit non-zero in non-error situations. Under `set -e`, each one is a latent crash. Know the list and guard each command as the table shows.
 
 | Command                 | Non-zero exit meaning                         | Safe pattern                                     |
 | ----------------------- | --------------------------------------------- | ------------------------------------------------ |
@@ -275,7 +275,7 @@ while IFS= read -r line || [[ -n "${line}" ]]; do
 done < input.txt
 ```
 
-Always document why `|| true` is present. Bare `|| true` without a comment looks like suppressed negligence; with a comment it communicates intent:
+Always document why `|| true` is present. Bare `|| true` without a comment looks like suppressed negligence. A comment communicates intent:
 
 ```bash
 # grep exits 1 when there are no stale lock files: that is the normal case

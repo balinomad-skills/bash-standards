@@ -64,7 +64,7 @@ sleep "${RATE_LIMIT_WINDOW}"
 
 ## Library namespacing
 
-Prefix script-global variables in library files (`.sh` files sourced by other scripts) with an underscore and the library name, as in `_DB_HOST`. Prefix library functions with the library name, as in `db_connect`.
+Prefix script-global variables in library files with an underscore and the library name, as in `_DB_HOST`. A library file is a `.sh` file that another script sources. Prefix library functions with the library name, as in `db_connect`.
 
 ```bash
 # lib/db.sh

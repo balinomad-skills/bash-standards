@@ -65,7 +65,7 @@ An argument default is the exception. Keep a combined declaration such as `local
 
 ## Docstring
 
-Every non-trivial function, and every function in a library, must have a header comment documenting its contract. The comment must be enough for a caller to use the function without reading its body.
+Every function that takes arguments, writes output, changes state, or can return a non-zero status must have a header comment documenting its contract. Every function in a file that another script sources must also have a header comment. The comment must be enough for a caller to use the function without reading its body.
 
 ```bash
 #######################################
@@ -102,7 +102,7 @@ sync_to_s3() {
 
 ## Function location
 
-Define all functions before the first call site. Group utilities before the functions that depend on them. Define `main` last.
+Define all functions before the first call site. Group utilities before the functions that depend on those utilities. Define `main` last.
 
 ```bash
 # Order: utilities → domain logic → entry point
@@ -119,7 +119,7 @@ fi
 
 ## main()
 
-Any script containing more than one function must define a `main()` function and call it at the end of the file inside a source guard. The guard makes the script sourceable in test harnesses without executing logic.
+Any script with more than one function must define a `main()` function. Call `main` at the end of the file inside a source guard. The guard makes the script sourceable in test harnesses without executing logic.
 
 ```bash
 main() {
@@ -160,7 +160,7 @@ run_job() {
 - STDOUT: data the caller or user consumes.
 - STDERR: progress, warnings, and errors.
 - Return 0 for success, non-zero for failure.
-- When returning an error, always emit an error message to STDERR in the same call; do not return 1 silently and expect the caller to diagnose it.
+- When returning an error, always emit an error message to STDERR in the same call. Do not return 1 silently and expect the caller to diagnose it.
 
 ```bash
 # Bad: caller has no information about what failed

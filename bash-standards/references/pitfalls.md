@@ -20,12 +20,14 @@ done < <(your_command)
 echo "${last_line}"   # prints the actual last line
 ```
 
-When you need the entire output as an array, use `readarray` (bash 4+):
+When you need the entire output as an array, use `readarray` (Bash 4.0+):
 
 ```bash
 readarray -t lines < <(your_command)
-echo "${lines[-1]}"   # last element
+echo "${lines[-1]}"   # Bash 4.2+; use ${lines[${#lines[@]}-1]} for 4.0 and 4.1
 ```
+
+Bash 3.2 has no `readarray`. Use a `while IFS= read -r` loop.
 
 ## `local` masks command exit status
 

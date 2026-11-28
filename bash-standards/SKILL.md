@@ -29,16 +29,17 @@ Wait for confirmation before applying any assumption-driven change.
 
 ## Reference files: load based on task
 
-| Task                                       | Read                                                                                                             |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Writing a new script from scratch          | `references/error-handling.md` + `references/naming.md` + `references/formatting.md` + `references/functions.md` |
-| Code review that fits no single row        | the reference files relevant to the code under review                                                            |
-| Security audit or hardening a script       | `references/security.md` + `references/pitfalls.md`                                                              |
-| Error handling, traps, or exit codes only  | `references/error-handling.md`                                                                                   |
-| Testing, CI integration, or linting        | `references/testing.md`                                                                                          |
-| Naming, style, or formatting question only | `references/naming.md` + `references/formatting.md`                                                              |
-| Debugging or fixing a broken script        | `references/pitfalls.md` + `references/error-handling.md` + `references/testing.md`                              |
-| General bash question (no code provided)   | `references/formatting.md` only                                                                                  |
+| Task                                          | Read                                                                                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing a new script from scratch             | `references/error-handling.md` + `references/naming.md` + `references/formatting.md` + `references/functions.md` + `references/portability.md` |
+| Code review that fits no single row           | the reference files relevant to the code under review                                                                                          |
+| Security audit or hardening a script          | `references/security.md` + `references/pitfalls.md`                                                                                            |
+| Error handling, traps, or exit codes only     | `references/error-handling.md`                                                                                                                 |
+| Testing, CI integration, or linting           | `references/testing.md`                                                                                                                        |
+| Naming, style, or formatting question only    | `references/naming.md` + `references/formatting.md`                                                                                            |
+| Bash version or GNU/BSD utility question only | `references/portability.md`                                                                                                                    |
+| Debugging or fixing a broken script           | `references/pitfalls.md` + `references/error-handling.md` + `references/testing.md`                                                            |
+| General bash question (no code provided)      | `references/formatting.md` only                                                                                                                |
 
 Specific rows take precedence over the debugging row. Use the debugging row only when no specific row applies.
 

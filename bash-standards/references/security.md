@@ -41,19 +41,16 @@ For required environment variables, use the `:?` expansion. The expansion fails 
 # Forbidden: attacker-controlled $user_input becomes a shell command
 eval "process_${user_input}"
 
-# Safe alternative: explicit dispatch table
-declare -A dispatch=(
-  [start]=start_service
-  [stop]=stop_service
-  [status]=show_status
-)
-
-cmd="${dispatch[${user_input}]:-}"
-if [[ -z "${cmd}" ]]; then
-  err "unknown command: ${user_input}"
-  exit 2
-fi
-"${cmd}"
+# Safe alternative: explicit dispatch
+case "${user_input}" in
+  start) start_service ;;
+  stop) stop_service ;;
+  status) show_status ;;
+  *)
+    err "unknown command: ${user_input}"
+    exit 2
+    ;;
+esac
 ```
 
 ## Secrets and credentials

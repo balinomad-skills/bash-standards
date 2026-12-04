@@ -81,20 +81,28 @@ fi
 
 ## Utility portability
 
-| Task                | GNU/Linux                   | macOS/BSD                        | Portable rule                                                                         |
-| ------------------- | --------------------------- | -------------------------------- | ------------------------------------------------------------------------------------- |
-| In-place edit       | `sed -i`                    | `sed -i ''`                      | Use a temporary file and `mv`, or `sed -i.bak` and remove the backup.                 |
-| Date parsing        | `date -d`                   | `date -j -f`                     | Probe `date -d`. Fall back to `date -j -f`. Fail when neither works.                  |
-| Resolve path        | `readlink -f` or `realpath` | `readlink` has no `-f`           | Use `cd -P` plus `pwd -P` for directories. Avoid file canonicalization when possible. |
-| File metadata       | `stat -c`                   | `stat -f`                        | Probe `stat -c '%a'`. Fall back to `stat -f '%Lp'`.                                   |
-| PCRE grep           | `grep -P`                   | Not available                    | Use `grep -E` or `perl`.                                                              |
-| Temporary file      | `mktemp`                    | `mktemp` needs a template        | `mktemp "${TMPDIR:-/tmp}/name.XXXXXX"`                                                |
-| Long options        | GNU `getopt`                | BSD `getopt` has no long options | Use `getopts` for short options. Parse long options manually.                         |
-| Locking             | `flock`                     | Not available                    | Use a `mkdir` lock with a stale-lock policy.                                          |
-| Timeout             | `timeout`                   | Not available                    | Use `gtimeout` when installed, or a watchdog with process-group cleanup.              |
-| Empty `xargs` input | `xargs -r`                  | `xargs -r` is not supported      | Use `find ... -exec ... +`, or check that input exists.                               |
+| Task                | GNU/Linux                   | macOS/BSD                        | Portable rule                                                                                    |
+| ------------------- | --------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| In-place edit       | `sed -i`                    | `sed -i ''`                      | Use a temporary file and `mv`, or `sed -i.bak` and remove the backup.                            |
+| Date parsing        | `date -d`                   | `date -j -f`                     | Probe `date -d`. Fall back to `date -j -f`. Fail when neither works.                             |
+| Resolve path        | `readlink -f` or `realpath` | `readlink` has no `-f`           | Use `cd -P` plus `pwd -P` for directories. Avoid file canonicalization when possible.            |
+| File metadata       | `stat -c`                   | `stat -f`                        | Probe `stat -c '%a'`. Fall back to `stat -f '%Lp'`.                                              |
+| PCRE grep           | `grep -P`                   | Not available                    | Use `grep -E` or `perl`.                                                                         |
+| Temporary file      | `mktemp`                    | `mktemp` needs a template        | `mktemp "${TMPDIR:-/tmp}/name.XXXXXX"`                                                           |
+| Long options        | GNU `getopt`                | BSD `getopt` has no long options | Use `getopts` for short options. Parse long options manually.                                    |
+| Locking             | `flock`                     | Not available                    | Use a `mkdir` lock with a stale-lock policy.                                                     |
+| Timeout             | `timeout`                   | Not available                    | Use `gtimeout` when installed, or a watchdog. `setsid` adds group cleanup; stock macOS lacks it. |
+| Empty `xargs` input | `xargs -r`                  | `xargs -r` is not supported      | Use `find ... -exec ... +`, or check that input exists.                                          |
 
 Use `sed -E`, not `sed -r`, for extended regular expressions.
+
+```bash
+# Good
+sed -E 's/(a|b)/c/'
+
+# Bad: GNU-specific
+sed -r 's/(a|b)/c/'
+```
 
 ## Detection rules
 
@@ -103,6 +111,19 @@ Use `sed -E`, not `sed -r`, for extended regular expressions.
 - Prefer Bash built-ins and POSIX options.
 - Fail with a clear message when a required utility is missing.
 - Do not assume GNU utilities on macOS or BSD utilities on Linux.
+
+```bash
+# Detect the command
+if ! command -v jq >/dev/null 2>&1; then
+  printf 'jq is required\n' >&2
+  exit 1
+fi
+
+# Probe the capability, not the operating system
+if date -d '2020-01-01' >/dev/null 2>&1; then
+  printf 'date -d is available\n'
+fi
+```
 
 ## Test matrix
 

@@ -33,9 +33,9 @@ For required environment variables, use the `:?` expansion. The expansion fails 
 : "${API_KEY:?API_KEY must be set; do not hardcode it}"
 ```
 
-## eval is forbidden
+## eval risk
 
-`eval` executes an arbitrary string as a shell command. Any input that reaches `eval` can run arbitrary code. `eval` is never safe with external data.
+`eval` concatenates its arguments and parses the result as a new shell command. Any input that reaches `eval` can run arbitrary code. The always-apply rule in `SKILL.md` prohibits external or unvalidated input.
 
 ```bash
 # Forbidden: attacker-controlled $user_input becomes a shell command
@@ -55,7 +55,7 @@ esac
 
 ## Secrets and credentials
 
-Never hardcode passwords, API keys, tokens, or private certificates in a script. Never log them, even partially or in debug output.
+A hardcoded credential is readable by anyone who can read the script. Never log credentials, even partially or in debug output.
 
 ```bash
 # Forbidden
@@ -130,6 +130,22 @@ rm -v -- *
 ## SUID / SGID
 
 Never set SUID or SGID on a shell script. Use `sudo` with a sudoers rule to grant specific elevated commands. Never run a script as root unless the entire task requires it.
+
+```bash
+# Forbidden: SUID and SGID on a shell script
+chmod u+s script.sh
+chmod g+s script.sh
+
+# Wrong unless the whole script requires root:
+# the entire script runs with root privileges
+sudo ./deploy.sh
+
+# Right: run the main script as its service user and elevate one binary
+# sudoers: myapp ALL=(root) NOPASSWD: /usr/local/bin/restart-service
+sudo /usr/local/bin/restart-service
+```
+
+When you elevate a single command, use a compiled binary or a root-owned fixed wrapper, not a script the caller can modify.
 
 ## File permissions
 

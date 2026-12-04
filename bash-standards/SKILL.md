@@ -1,12 +1,11 @@
 ---
 name: bash-standards
 description: |
-    Triggers on all Bash scripting tasks: writing, reviewing, debugging, and improving shell scripts. Provides Bash coding standards for correctness, portability, security, error handling, argument parsing, and testing. Also triggers when .sh files are present, or when the user mentions bash, shell script, shebang, shellcheck, set -euo pipefail, trap, getopts, or asks to automate tasks with a shell. Keywords: bash, shell script, .sh, shell automation, shellcheck, CI script, DevOps bash, bash function, bash array, bash error handling. Does not apply to sh/zsh/fish/PowerShell scripts, general Linux command-line questions with no scripting component, or tasks where Go, Python, or another language skill is already active for the same file.
+    Triggers on all Bash scripting tasks: writing, reviewing, debugging, and improving shell scripts. Provides Bash coding standards for correctness, portability, security, error handling, process control, argument parsing, and testing. Also triggers when .sh files are present, or when the user mentions bash, shell script, shebang, shellcheck, set -euo pipefail, trap, signal, lock, timeout, getopts, or asks to automate tasks with a shell. Keywords: bash, shell script, .sh, shell automation, shellcheck, CI script, DevOps bash, bash function, bash array, bash error handling, bash process control. Does not apply to sh/zsh/fish/PowerShell scripts, general Linux command-line questions with no scripting component, or tasks where Go, Python, or another language skill is already active for the same file.
 license: MIT
 metadata:
     version: 1.0.0
-    updated: 2026-11-27
-    tags: [code, bash]
+    updated: 2026-12-04
 ---
 
 # Bash Standards
@@ -38,14 +37,14 @@ Wait for confirmation before applying any assumption-driven change.
 
 Choose one primary row. Use the fallback only when no primary row applies.
 
-| Topic                                       | Add                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------- |
-| Security audit or hardening                 | `references/security.md` + `references/pitfalls.md` (if not already loaded) |
-| Argument parsing, options, or usage text    | `references/arguments.md`                                                   |
-| Error handling, traps, or exit codes        | `references/error-handling.md`                                              |
-| Testing, CI integration, or linting         | `references/testing.md`                                                     |
-| Naming, style, or formatting                | `references/naming.md` + `references/formatting.md`                         |
-| Bash version or GNU/BSD utility differences | `references/portability.md`                                                 |
+| Topic                                                 | Add                                                                         |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| Security audit or hardening                           | `references/security.md` + `references/pitfalls.md` (if not already loaded) |
+| Argument parsing, options, or usage text              | `references/arguments.md`                                                   |
+| Error handling, traps, process control, or exit codes | `references/error-handling.md`                                              |
+| Testing, CI integration, or linting                   | `references/testing.md`                                                     |
+| Naming, style, or formatting                          | `references/naming.md` + `references/formatting.md`                         |
+| Bash version or GNU/BSD utility differences           | `references/portability.md`                                                 |
 
 Add every topic row that the task explicitly covers. Do not add a topic row that the task does not cover.
 
@@ -57,5 +56,5 @@ Load only what the task requires. Never pre-load all files. Do not load a file t
 - Enable strict mode immediately after the shebang with `set -euo pipefail`.
 - All error messages go to STDERR. Normal output goes to STDOUT.
 - Never produce code that fails ShellCheck at warning level or above.
-- Never use `eval`.
+- Prefer alternatives to `eval`. Never pass external or unvalidated input to `eval`. Use arrays, `printf -v`, `${!name}`, `local -n` on Bash 4.3 and later, or `case` dispatch.
 - Never hardcode secrets, passwords, or tokens in a script.

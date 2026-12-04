@@ -13,11 +13,21 @@ shellcheck --severity=warning *.sh   # warning and above only
 When you must suppress a specific check, explain why in the same line:
 
 ```bash
-# shellcheck disable=SC2206  # intentional word splitting for CSV input
-read -ra fields <<< "${csv_line}"
+# shellcheck disable=SC2086  # intentional splitting of a space-separated list
+printf '%s\n' ${list}
 ```
 
 Never use `# shellcheck disable` as a way to silence warnings you do not understand. If ShellCheck fires on code that looks correct, read the linked wiki page. The bug is almost always real.
+
+```bash
+# Bad: suppression with no reason
+# shellcheck disable=SC2064
+trap "rm -f '${tmp}'" EXIT
+
+# Good: reason on the same line
+# shellcheck disable=SC2064  # expand the path now, not at trap time
+trap "rm -f '${tmp}'" EXIT
+```
 
 ## Syntax check
 

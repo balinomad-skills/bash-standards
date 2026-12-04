@@ -20,6 +20,17 @@ function do_thing() {
 
 Never mix both forms in the same file. On a new file in an existing project, match the dominant pattern in the rest of the codebase. When no pattern exists, default to the parenthesis form.
 
+```bash
+# Bad: mixed declaration forms in one file
+do_one() {
+  …
+}
+
+function do_two() {
+  …
+}
+```
+
 ## Local variables
 
 Declare every variable created inside a function as `local`. Not doing so leaks the variable into the global scope and creates hard-to-trace bugs across function calls.
@@ -157,8 +168,8 @@ run_job() {
 
 ## Output conventions
 
-- STDOUT: data the caller or user consumes.
-- STDERR: progress, warnings, and errors.
+Apply the STDOUT and STDERR contract from `SKILL.md` to every function. The caller or user consumes return data and progress output on STDOUT. Error messages and warnings go to STDERR.
+
 - Return 0 for success, non-zero for failure.
 - When returning an error, always emit an error message to STDERR in the same call. Do not return 1 silently and expect the caller to diagnose it.
 

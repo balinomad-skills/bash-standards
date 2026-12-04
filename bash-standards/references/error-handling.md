@@ -1,8 +1,8 @@
-# Error handling
+# Error handling and process control
 
 ## Strict mode
 
-Enable strict mode immediately after the shebang with `set -euo pipefail`.
+The code below uses the strict-mode baseline from `SKILL.md`.
 
 ```bash
 #!/usr/bin/env bash
@@ -12,6 +12,14 @@ set -euo pipefail
 set -o errexit   # exit on any command failure
 set -o nounset   # exit on reference to an unbound variable
 set -o pipefail  # pipeline fails if any stage fails
+```
+
+`-E` (`errtrace`) is not part of the baseline. Enable it when the script installs an `ERR` trap so the trap is inherited by functions, command substitutions, and subshells. `-E` inherits the `ERR` trap, not `errexit`.
+
+Use `shopt -s inherit_errexit` on Bash 4.4 and later when `set -e` must apply inside command substitutions:
+
+```bash
+shopt -s inherit_errexit
 ```
 
 `errexit` does not exit when a command fails in one of these conditions:
@@ -36,21 +44,54 @@ mkdir -p "${dir}" || { echo "cannot create ${dir}" >&2; exit 1; }
 
 ## Trap and cleanup
 
-Register a `cleanup` function on `EXIT` to release temp files and acquired state whether the script exits normally or with an error.
+Register a `cleanup` function on `EXIT` to release temp files and acquired state whether the script exits normally or with an error. Make `cleanup` safe to run more than once because a signal handler and the `EXIT` trap can both call it:
 
 ```bash
 TMP_DIR=$(mktemp -d)
 readonly TMP_DIR
+TMP_FILES=()
+LOCK_DIR=
+cleanup_done=0
 
 cleanup() {
-  rm -rf "${TMP_DIR}"
+  if (( cleanup_done )); then
+    return 0
+  fi
+  if (( ${#TMP_FILES[@]} )); then
+    rm -f -- "${TMP_FILES[@]}" || return 1
+  fi
+  if [[ -n ${LOCK_DIR} ]]; then
+    rm -rf -- "${LOCK_DIR}" || return 1
+  fi
+  if rm -rf -- "${TMP_DIR}"; then
+    cleanup_done=1
+  else
+    return 1
+  fi
 }
-trap cleanup EXIT
+
+on_exit() {
+  local status=$?
+  if ! cleanup; then
+    echo "cleanup failed" >&2
+    if (( status == 0 )); then
+      status=1
+    fi
+  fi
+  exit "${status}"
+}
+
+trap on_exit EXIT
 ```
 
-Register an `ERR` trap to log the failing line number in production scripts:
+Capture the exit status before cleanup. Preserve a non-zero status. If cleanup fails after a successful run, exit 1. Add temporary files to `TMP_FILES` and set `LOCK_DIR` after acquiring a lock so cleanup removes them.
+
+Register an `ERR` trap to log the failing line number in production scripts. Enable `-E` so the trap is inherited by functions, command substitutions, and subshells:
 
 ```bash
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 on_error() {
   echo "[ERROR] line ${1}: command exited with status ${2}" >&2
 }
@@ -60,6 +101,253 @@ trap 'on_error ${LINENO} $?' ERR
 Each shell, including a subshell, has its own trap table. Setting `trap '' EXIT` in a subshell affects only that subshell's current `EXIT` trap. The parent's trap still runs.
 
 Never use `trap '' EXIT` in a subshell to suppress the parent's cleanup. The command changes only the subshell's `EXIT` disposition. The parent's `EXIT` trap still runs when the parent exits.
+
+```bash
+# Wrong: this does not suppress the parent's cleanup.
+(
+  trap '' EXIT
+  exit 1
+)
+
+# Right: let the parent's EXIT trap run.
+(
+  exit 1
+)
+```
+
+## Signals
+
+Trap `INT`, `TERM`, and `HUP` when the script creates temporary state or starts child processes. In the handler, remove the trap, forward the signal when needed, escalate to `TERM` and `KILL`, reap the child, run cleanup, then re-raise the signal so the caller observes the signal exit status:
+
+```bash
+child_pid=
+forward_signals=1
+
+on_signal() {
+  local signal=$1
+  trap - "${signal}"
+  if [[ -n ${child_pid} ]]; then
+    if (( forward_signals )); then
+      kill -s "${signal}" "${child_pid}" 2>/dev/null || true
+    fi
+    (
+      exec 9>&- 2>/dev/null || true
+      sleep 5
+      kill -TERM "${child_pid}" 2>/dev/null || true
+      sleep 5
+      kill -KILL "${child_pid}" 2>/dev/null || true
+    ) &
+    local watchdog=$!
+    wait "${child_pid}" 2>/dev/null || true
+    kill "${watchdog}" 2>/dev/null || true
+    wait "${watchdog}" 2>/dev/null || true
+  fi
+  cleanup || true
+  kill -s "${signal}" "$$"
+}
+
+trap 'on_signal INT' INT
+trap 'on_signal TERM' TERM
+trap 'on_signal HUP' HUP
+```
+
+- Set `forward_signals=0` when the child receives the terminal signal directly.
+- Start the child in its own process group where `setsid` is available, then signal the group only when the child leads it:
+
+```bash
+setsid run_child &
+child_pid=$!
+kill -TERM -- "-${child_pid}"
+```
+
+- Send `TERM` before `KILL`. The handler sends `TERM` after 5 seconds and `KILL` after 10 seconds.
+- Wait for the child after signaling it. The handler reaps the child before cleanup.
+
+## Locking and concurrency
+
+Use `flock` on an open file descriptor for a host-local lock. Create the lock file in an application-owned directory with mode `0700`:
+
+```bash
+APP_STATE_DIR="${XDG_STATE_HOME:-${HOME:?HOME is not set}/.local/state}/myapp"
+mkdir -p -- "${APP_STATE_DIR}"
+chmod 0700 "${APP_STATE_DIR}"
+LOCK_FILE="${APP_STATE_DIR}/lock"
+
+exec 9>"${LOCK_FILE}"
+flock -n 9 || { echo "another instance is running" >&2; exit 1; }
+```
+
+The lock releases when the last process holding file descriptor 9 closes it. Close file descriptor 9 in child processes that do not need the lock:
+
+```bash
+(
+  exec 9>&- 2>/dev/null || true
+  run_child
+)
+```
+
+Do not delete the lock file while another process may hold it:
+
+```bash
+# Wrong: this can delete a lock that another process is using.
+rm -f "${LOCK_FILE}"
+```
+
+Use a `mkdir` lock when `flock` is unavailable. Keep it in the same private per-user directory:
+
+```bash
+LOCK_DIR=
+
+acquire_lock() {
+  local dir="${APP_STATE_DIR}/lock.dir"
+  if mkdir "${dir}" 2>/dev/null; then
+    LOCK_DIR="${dir}"
+    if ! printf '%s\n' "$$" > "${LOCK_DIR}/pid"; then
+      rm -rf -- "${LOCK_DIR}"
+      LOCK_DIR=
+      return 1
+    fi
+    return 0
+  fi
+  local owner
+  owner=$(< "${dir}/pid") || {
+    echo "lock exists without a PID file: ${dir}" >&2
+    return 1
+  }
+  [[ ${owner} =~ ^[0-9]+$ ]] || {
+    echo "lock has an invalid PID: ${dir}" >&2
+    return 1
+  }
+  if kill -0 "${owner}" 2>/dev/null; then
+    return 1
+  fi
+  echo "stale lock owned by PID ${owner}: remove ${dir} manually" >&2
+  return 1
+}
+```
+
+The `mkdir` lock needs a stale-lock policy. Do not remove a lock automatically; a delayed process can delete a lock that was just acquired by another process. Validate the PID, report a stale lock, and require manual removal. The `kill -0` check can be fooled by PID reuse; include a start time or boot ID when that risk matters. Set `LOCK_DIR` only after `mkdir` succeeds, and register `LOCK_DIR` for removal in `cleanup` so a normal exit releases the lock.
+
+- Make retried operations idempotent. Use `mkdir -p` and replace complete outputs instead of appending to them:
+
+```bash
+mkdir -p -- "${OUT_DIR}"
+mv -- "${tmp}" "${OUT_DIR}/result.json"
+```
+
+- On Bash 4.3 and later, `wait -n` returns when any child exits:
+
+```bash
+status=0
+if (( BASH_VERSINFO[0] > 4 )) ||
+   (( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 3 )); then
+  wait -n || status=$?
+fi
+```
+
+- On Bash 3.2, wait for all children or poll `jobs -pr`.
+- Preserve a non-zero status from any child. Do not discard a non-zero status from `wait`.
+- Use `xargs -0 -P` only when the target `xargs` supports both options and the jobs share no mutable state and have no ordering requirement:
+
+```bash
+if (( ${#jobs[@]} )); then
+  printf '%s\0' "${jobs[@]}" | xargs -0 -n 1 -P "${MAX_JOBS}" process_job
+fi
+```
+
+**Portable fallback for Bash 3.2:**
+
+```bash
+pids=()
+if (( ${#jobs[@]} )); then
+  for job in "${jobs[@]}"; do
+    run_job "${job}" &
+    pids+=("$!")
+  done
+fi
+
+status=0
+if (( ${#pids[@]} )); then
+  for pid in "${pids[@]}"; do
+    wait "${pid}" || status=$?
+  done
+fi
+exit "${status}"
+```
+
+## Atomic writes
+
+Write to a temporary file in the destination directory, then rename it over the destination with `mv`. A rename on the same filesystem is atomic. A temporary file in another directory or on another filesystem is not atomic.
+
+```bash
+write_atomic() {
+  local dest=$1
+  local mode=${2:-0644}
+  local dir
+  dir=$(dirname -- "${dest}")
+  local tmp
+  tmp=$(mktemp "${dir}/.${dest##*/}.XXXXXX")
+  TMP_FILES+=("${tmp}")
+  if ! produce_content > "${tmp}"; then
+    rm -f -- "${tmp}"
+    return 1
+  fi
+  chmod "${mode}" "${tmp}"
+  mv -- "${tmp}" "${dest}"
+}
+```
+
+Register the temporary file in `TMP_FILES` before writing. Set the final permissions before the rename. Never write directly to the destination. The mode argument defaults to `0644`; pass a restrictive mode for sensitive files and an executable mode for executables.
+
+## Timeouts
+
+Use `timeout` when the script requires a deadline. Probe it with `command -v` and fail when it is missing:
+
+```bash
+if command -v timeout >/dev/null 2>&1; then
+  status=0
+  timeout 30s curl --fail --silent --show-error "${url}" || status=$?
+  if (( status == 124 )); then
+    echo 'command timed out' >&2
+    exit 1
+  elif (( status != 0 )); then
+    exit "${status}"
+  fi
+else
+  echo 'timeout is required' >&2
+  exit 1
+fi
+```
+
+`timeout` exits 124 when the deadline expires. Check for 124 before treating the command as failed.
+
+On macOS, use `gtimeout` when GNU coreutils is installed:
+
+```bash
+gtimeout 30s curl --fail --silent --show-error "${url}"
+```
+
+When neither command exists and `setsid` is available, start the child in its own process group and use a watchdog:
+
+```bash
+setsid run_child &
+child_pid=$!
+(
+  exec 9>&- 2>/dev/null || true
+  sleep 30
+  kill -TERM -- "-${child_pid}" 2>/dev/null || true
+  sleep 5
+  kill -KILL -- "-${child_pid}" 2>/dev/null || true
+) &
+watchdog=$!
+status=0
+wait "${child_pid}" || status=$?
+kill "${watchdog}" 2>/dev/null || true
+wait "${watchdog}" 2>/dev/null || true
+exit "${status}"
+```
+
+`setsid` is part of util-linux. Stock macOS does not provide it. Without `setsid`, use a watchdog that signals the child PID and accept that grandchildren may survive.
 
 ## Exit codes
 

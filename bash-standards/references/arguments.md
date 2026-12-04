@@ -47,6 +47,19 @@ done
 shift "$((OPTIND - 1))"
 ```
 
+```bash
+# Bad: OPTARG is only valid inside the getopts loop
+while getopts ':o:' opt; do
+  output=${OPTARG}
+done
+printf '%s\n' "${OPTARG}"
+
+# Bad: resetting OPTIND inside the loop restarts parsing
+while getopts ':o:' opt; do
+  OPTIND=1
+done
+```
+
 - `getopts` supports bundled options such as `-hv`.
 - `getopts` supports an attached option argument such as `-ofile`.
 - `getopts` stops at the first operand or at `--`.
@@ -137,6 +150,15 @@ done
 - Write one version line to STDOUT and exit 0.
 - Read the version from a variable.
 - Do not call `git` or the network at runtime for the version.
+
+```bash
+# Bad: queries git at runtime
+VERSION=$(git describe --tags)
+
+# Good: reads a declared value
+readonly VERSION="1.2.3"
+```
+
 - Do not print the full help text on a usage error.
 - Print the error and the usage synopsis on STDERR.
 

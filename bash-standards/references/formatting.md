@@ -2,19 +2,45 @@
 
 ## Shebang
 
-Always use the env-portable form:
+The env-portable form is:
 
 ```bash
 #!/usr/bin/env bash
 ```
 
-Never use `#!/bin/bash`. It assumes bash lives at `/bin/bash`. That assumption breaks on macOS with Homebrew bash, NixOS, and many container base images.
+`#!/bin/bash` assumes bash lives at `/bin/bash`. That assumption breaks on macOS with Homebrew bash, NixOS, and many container base images.
 
 ## Indentation
 
 Do not switch indentation style mid-file or mid-project. If an existing file uses 2 spaces, continue with 2 spaces. If it uses 4 spaces or tabs, match that. When you start a new project or file with no established convention, choose one style and apply it everywhere. The choice matters less than the consistency.
 
+```bash
+# Existing file uses 2 spaces
+if [[ -n "${value}" ]]; then
+  process "${value}"
+fi
+
+# Do not switch to 4 spaces in the same file
+if [[ -n "${value}" ]]; then
+    process "${value}"
+fi
+```
+
 Use a literal tab (never spaces) for the body of a `<<-` tab-indented here-document. This is the only mandatory exception.
+
+```bash
+# Good: the body uses literal tabs; <<- strips them
+if true; then
+	cat <<-EOF
+	line one
+	EOF
+fi
+
+# Bad: spaces are not stripped by <<-
+cat <<-EOF
+    line one
+EOF
+```
 
 ## Line length
 
@@ -60,6 +86,18 @@ grep 'pattern with spaces'
 ```
 
 Use `"$@"` to forward arguments. Never use `$*` to pass argument lists. `"$*"` joins all arguments into one word. Unquoted `$*` word-splits that word.
+
+```bash
+# Good
+forward() {
+  other_command "$@"
+}
+
+# Bad
+forward() {
+  other_command "$*"
+}
+```
 
 ## Variable expansion
 
@@ -153,6 +191,18 @@ if (( count > 0 )); then … fi          # Preferred for arithmetic
 ```
 
 Never use `<` or `>` inside `[[…]]` for numbers. They perform lexicographic comparison. See pitfalls.md for examples of the resulting bug.
+
+```bash
+# Bad: lexicographic comparison
+if [[ "${count}" > 10 ]]; then
+  echo "too many"
+fi
+
+# Good: numeric comparison
+if (( count > 10 )); then
+  echo "too many"
+fi
+```
 
 ## Command substitution
 

@@ -34,7 +34,21 @@ process_file() {
 }
 ```
 
-Never reuse a variable name for a different purpose within the same scope. Never shadow environment variables or shell built-ins: `PATH`, `HOME`, `USER`, `SHELL`, `IFS`, `PS1`, `SECONDS`, `RANDOM`, `PIPESTATUS`, `LINENO`, `FUNCNAME`, `BASH_SOURCE`.
+Never reuse a variable name for a different purpose within the same scope. Never overwrite or repurpose environment variables or shell built-ins: `PATH`, `HOME`, `USER`, `SHELL`, `IFS`, `PS1`, `SECONDS`, `RANDOM`, `PIPESTATUS`, `LINENO`, `FUNCNAME`, `BASH_SOURCE`. Extending `PATH` with a prefix is allowed.
+
+```bash
+# Bad: 'target' means two different things
+target="/etc/myapp"
+target=$(find "${target}" -name '*.conf')
+
+# Bad: overwrites PATH for every child command
+PATH="/opt/tool/bin"
+
+# Good: distinct names and an extended PATH
+config_dir="/etc/myapp"
+config_files=$(find "${config_dir}" -name '*.conf')
+PATH="/opt/tool/bin:${PATH}"
+```
 
 ## Constants
 
@@ -80,3 +94,13 @@ db_disconnect() { … }
 Executables: no extension, or `.sh` if a build rule renames it. Libraries (sourced but not executed directly): `.sh` extension, not executable (`chmod -x lib/utils.sh`).
 
 Use `snake_case` for all file names. Avoid spaces and uppercase in file names.
+
+```text
+Good:
+  deploy_prod.sh
+  parse_config.sh
+
+Bad:
+  Deploy-Prod.sh
+  parse config.sh
+```

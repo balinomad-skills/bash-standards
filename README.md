@@ -55,7 +55,7 @@ Paste the block below as the message itself, with the full contents of the downl
 Rules and reference guidance for Bash scripts, from the first line to the final review.
 
 - Shebang choice and strict-mode setup
-- Error handling, traps, and exit codes
+- Error handling, traps, process control, and exit codes
 - Standard output and standard error separation
 - ShellCheck compliance at warning level and above
 - Script naming, formatting, and style

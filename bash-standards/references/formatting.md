@@ -69,12 +69,12 @@ Always quote strings containing variables, command substitutions, spaces, or she
 
 ```bash
 # Good
-echo "${message}"
+printf '%s\n' "${message}"
 rm -f "${temp_dir}/${filename}"
 cp "${src}" "${dest}/${basename}"
 
 # Bad: word splitting and glob expansion hazards
-echo $message
+printf '%s\n' $message
 rm -f $temp_dir/$filename
 ```
 
@@ -99,13 +99,52 @@ forward() {
 }
 ```
 
+## Output with printf
+
+Use `printf` for variable data. `echo` interprets options and backslash escapes differently across implementations, and a value beginning with `-` can be parsed as an option.
+
+```bash
+# Bad: the value can be parsed as an echo option or interpret escapes
+echo "${message}"
+echo -e "${message}"
+
+# Good: the format is fixed; the value is not interpreted
+printf '%s\n' "${message}"
+printf '%s' "${message}"
+```
+
+Never use variable data as the format string. A `%` in the value is interpreted as a format specifier:
+
+```bash
+# Bad
+printf "${message}\n"
+
+# Good
+printf '%s\n' "${message}"
+```
+
+Use `printf -v` to assign formatted output to a variable without a subshell:
+
+```bash
+printf -v hex '%02x' "${byte}"
+printf -v escaped '%q' "${value}"
+```
+
+`%q` quotes a value for reuse as shell input. Use it for diagnostics, not to build a command string for `eval`:
+
+```bash
+printf 'argument: %q\n' "${arg}"
+```
+
+Use `%s` for data. Use `%b` only for trusted backslash escape sequences.
+
 ## Variable expansion
 
 Prefer brace-delimited expansion: `"${var}"` over `"$var"`. Use braces to avoid ambiguity with concatenation and to keep the style consistent across all usages.
 
 ```bash
-echo "${name}_backup"   # Good: braces prevent name_backup ambiguity
-echo "$name_backup"     # Bad: reads as the variable 'name_backup'
+printf '%s\n' "${name}_backup"   # Good: braces prevent name_backup ambiguity
+printf '%s\n' "$name_backup"     # Bad: reads as the variable 'name_backup'
 ```
 
 Always double-quote command substitution when assigning to a variable:
@@ -212,6 +251,60 @@ Always use `$(…)`, never backticks. Backticks require escaping when nested and
 result="$(some_command "$(inner_command)")"   # Good: nesting is clear
 result="`some_command \`inner_command\``"     # Bad
 ```
+
+## Reading input
+
+Always use `read -r`. Without `-r`, `read` removes backslashes and corrupts paths and data:
+
+```bash
+while IFS= read -r line; do
+  process "${line}"
+done < input.txt
+```
+
+Handle a final line that has no trailing newline:
+
+```bash
+while IFS= read -r line || [[ -n "${line}" ]]; do
+  process "${line}"
+done < input.txt
+```
+
+Use `read -d ''` for NUL-delimited records. The first character of an empty delimiter is NUL:
+
+```bash
+while IFS= read -r -d '' record; do
+  process "${record}"
+done < <(producer)
+```
+
+Use `read -a` to split a record into an array. Scope `IFS` to the `read` command:
+
+```bash
+IFS=: read -r -a path_parts <<< "${PATH}"
+printf '%s\n' "${path_parts[@]}"
+```
+
+Never assign `IFS` globally:
+
+```bash
+# Bad: changes word splitting for the rest of the script
+IFS=:
+
+# Good: scoped to one read
+IFS=: read -r -a parts <<< "${record}"
+```
+
+## Locale
+
+Set `LC_ALL=C` for byte-oriented parsing, sorting, and machine-readable output. Locale-dependent collation and character classes change results:
+
+```bash
+LC_ALL=C sort --unique file
+LC_ALL=C grep -E '^[[:alpha:]]+$' file
+```
+
+Apply `LC_ALL=C` to the command, not globally, unless the script requires deterministic behavior everywhere.
 
 ## Arithmetic
 

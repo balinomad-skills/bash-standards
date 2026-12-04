@@ -53,6 +53,63 @@ case "${user_input}" in
 esac
 ```
 
+## Network calls
+
+Bound every network call with a connection timeout and a total timeout. Reject HTTP error responses and plaintext redirects:
+
+```bash
+curl \
+  --fail \
+  --silent \
+  --show-error \
+  --location \
+  --proto '=https' \
+  --proto-redir '=https' \
+  --connect-timeout 5 \
+  --max-time 30 \
+  --retry 3 \
+  --retry-max-time 60 \
+  --output "${archive}" \
+  "${url}"
+```
+
+- `--fail` returns an error for HTTP 400 and above. Authentication responses 401 and 407 can bypass `--fail`; check them separately. Use `--fail-with-body` only when the error body is required.
+- `--connect-timeout` bounds DNS, TCP, and TLS setup. `--max-time` bounds the whole transfer.
+- Apply `--retry` only to idempotent requests. Never add `--retry-all-errors` to a request that can create or modify state.
+- Keep TLS certificate verification enabled. Never use `--insecure` or `-k`. Use `--cacert` for a private CA.
+- `--proto '=https'` and `--proto-redir '=https'` reject plaintext HTTP, including redirects.
+- Never put a secret in a URL. Query strings appear in proxy logs and server logs.
+
+Never pipe downloaded content to a shell:
+
+```bash
+# Forbidden
+curl -fsSL https://example.com/install.sh | bash
+```
+
+Download to a file, verify a pinned checksum or signature, then execute:
+
+```bash
+actual="$(sha256sum "${installer}" | awk '{print $1}')"
+if [[ "${actual}" != "${expected_sha256}" ]]; then
+  err "checksum mismatch for ${installer}"
+  exit 1
+fi
+bash "${installer}"
+```
+
+`sha256sum` is GNU coreutils. Use `shasum -a 256` on macOS.
+
+Bound commands that do not provide their own timeout:
+
+```bash
+timeout --signal=TERM --kill-after=5s 30s command || {
+  status=$?
+  err "command failed or timed out with status ${status}"
+  exit "${status}"
+}
+```
+
 ## Secrets and credentials
 
 A hardcoded credential is readable by anyone who can read the script. Never log credentials, even partially or in debug output.
@@ -62,7 +119,7 @@ A hardcoded credential is readable by anyone who can read the script. Never log 
 readonly API_KEY="sk-abc123xyz"
 readonly DB_PASSWORD="hunter2"
 
-# Right: read from environment, fail fast if missing
+# Right: read from environment when the threat model allows it
 readonly API_KEY="${API_KEY:?API_KEY environment variable is required}"
 
 # Right: read from a secrets file (must be mode 0600, owned by the process user)
@@ -78,6 +135,140 @@ info "connecting with key: ${API_KEY}"
 
 # Good
 info "connecting with key: [redacted]"
+```
+
+### Process exposure
+
+Command-line arguments are visible in `ps` and `/proc/<pid>/cmdline`. Environment variables are visible in `/proc/<pid>/environ`. `set -x` prints expanded arguments to STDERR. Process substitution exposes data through a file descriptor that another process with the same user can read.
+
+```bash
+# Forbidden: the token appears in argv and /proc/<pid>/cmdline
+curl --header "Authorization: Bearer ${TOKEN}" https://api.example.com
+
+# Forbidden: xtrace prints the token
+set -x
+curl --header "Authorization: Bearer ${TOKEN}" https://api.example.com
+set +x
+
+# Forbidden: process substitution exposes the secret through a file descriptor
+command --password <(printf '%s' "${PASSWORD}")
+```
+
+Do not enable xtrace in a script that handles secrets. Do not export a secret unless a child process requires it.
+
+### Secret files and file descriptors
+
+Create secret files with mode 0600 in a directory with mode 0700. Read the secret from a file descriptor so it never appears in argv or the environment:
+
+```bash
+exec 3< /run/secrets/api_token
+IFS= read -r API_TOKEN <&3 || [[ -n "${API_TOKEN}" ]]
+exec 3<&-
+readonly API_TOKEN
+```
+
+Pass a secret on stdin when the command supports it:
+
+```bash
+printf '%s\n' "${API_TOKEN}" | command --password-stdin
+```
+
+### curl secrets
+
+Read secrets from a config file or a header file. Both files must be mode 0600:
+
+```bash
+# Header file: /run/secrets/api_headers, mode 0600
+# Authorization: Bearer <token>
+curl --header @/run/secrets/api_headers https://api.example.com
+
+# Config file: /run/secrets/curlrc, mode 0600
+# header = "Authorization: Bearer <token>"
+curl --config /run/secrets/curlrc https://api.example.com
+```
+
+Never combine a secret header with `--location` unless every redirect target is trusted. curl does not forward `Authorization` or `Cookie` to another origin, but other custom headers are sent to every host. Never use `--location-trusted` with secrets.
+
+## Environment and privilege hardening
+
+Do not trust inherited environment variables for security decisions. Start privileged or security-sensitive scripts with a clean environment:
+
+```bash
+/usr/bin/env -i \
+  PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' \
+  ./script.sh
+```
+
+Bash expands `BASH_ENV` before a non-interactive script runs. An inherited `BASH_ENV` can execute code before the first line of the script. In POSIX mode, an interactive shell reads `ENV` with the same effect. Unsetting either variable inside the script does not undo startup processing. Use a clean environment or a sudoers `env_reset` policy.
+
+Never include `.`, an empty entry, or a directory writable by an untrusted user in `PATH`. Never resolve a privileged command through an inherited `PATH`. Use an absolute path or a fixed `PATH` in a subshell:
+
+```bash
+(
+  PATH='/usr/sbin:/usr/bin:/sbin:/bin'
+  export PATH
+  systemctl restart myapp
+)
+```
+
+Unset `CDPATH` before the first `cd`. An inherited value can change the target directory and print the resolved path:
+
+```bash
+unset CDPATH
+cd -- "${target_dir}" || {
+  err "cannot cd to ${target_dir}"
+  exit 1
+}
+```
+
+Bash resets `IFS` at startup. Sourced code can change it. Use `IFS=...` only as a command prefix; never assign it globally.
+
+Unset `LD_PRELOAD` and `LD_LIBRARY_PATH` before running external commands. They can inject code into every dynamically linked child. A clean environment is required for the current Bash process because the loader reads them before the script starts:
+
+```bash
+unset LD_PRELOAD LD_LIBRARY_PATH
+```
+
+Set `LC_ALL=C` for byte-oriented parsing and `TZ=UTC` for timestamps. Apply them to the command, not globally, unless deterministic behavior is required everywhere:
+
+```bash
+LC_ALL=C sort --unique file
+TZ=UTC date +'%Y-%m-%dT%H:%M:%SZ'
+```
+
+Set `TMPDIR` to a trusted directory for the `mktemp` call. Never use an inherited `TMPDIR` in a privileged script:
+
+```bash
+TMP_DIR="$(TMPDIR='/var/tmp' mktemp -d)"
+readonly TMP_DIR
+```
+
+Set `umask 077` before creating secrets or private files:
+
+```bash
+umask 077
+```
+
+Check `EUID`, not `UID` or `$USER`, before privileged operations:
+
+```bash
+if (( EUID != 0 )); then
+  err "must run as root"
+  exit 1
+fi
+```
+
+Use `sudo -n` for non-interactive elevation. It fails instead of prompting. Permit only the required command in sudoers:
+
+```bash
+sudo -n /usr/local/bin/restart-service
+```
+
+Never use `HOME`, `USER`, `LOGNAME`, `PWD`, `SHELL`, or `HOSTNAME` for authorization or path construction. Resolve identity with `id -un` and paths with `pwd -P`:
+
+```bash
+user="$(/usr/bin/id -un)"
+cwd="$(pwd -P)"
 ```
 
 ## Temporary files

@@ -75,9 +75,48 @@ cd "${target_dir}" || { err "cannot cd to ${target_dir}"; exit 1; }
 rm -rf ./*
 ```
 
-## Filenames beginning with dashes
+## Hostile filenames
 
-A command can parse a filename beginning with `-` as an option.
+A filename can contain spaces, newlines, glob characters, and a leading `-`. Never parse `ls` output and never split a filename on whitespace.
+
+```bash
+# Bug: breaks on spaces, newlines, and glob characters
+for file in $(ls); do
+  process "${file}"
+done
+
+# Bug: word splitting and glob expansion
+for file in ${files}; do
+  process "${file}"
+done
+```
+
+Use NUL-delimited output for filesystem traversal. `find -print0` and `read -d ''` preserve every byte except NUL:
+
+```bash
+while IFS= read -r -d '' file; do
+  process "${file}"
+done < <(find . -type f -print0)
+```
+
+`xargs -0` consumes the same stream. Use `-r` on GNU `xargs` so an empty match does not run the command:
+
+```bash
+find . -type f -print0 | xargs -0 -r process --
+```
+
+`mapfile -d ''` stores NUL-delimited paths in an array on Bash 4.4 and later:
+
+```bash
+mapfile -d '' -t files < <(find . -type f -print0)
+for file in "${files[@]}"; do
+  process "${file}"
+done
+```
+
+For Bash 4.0 through 4.3, use the `read` loop. Bash 3.2 has no `mapfile`.
+
+Pass `--` before a filename operand and prefix globs with `./`:
 
 ```bash
 # Bug: a file named '-rf' in the current directory causes 'rm -v -rf'
@@ -89,6 +128,8 @@ rm -v ./*
 # Fix: use '--' to signal end of options
 rm -v -- *
 ```
+
+An unmatched glob remains literal unless `nullglob` is set. See Unintended globbing in for loops for the guard.
 
 ## "$@" vs "$*"
 

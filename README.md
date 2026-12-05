@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/balinomad-skills/bash-standards/actions/workflows/ci.yml/badge.svg)](https://github.com/balinomad-skills/bash-standards/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/balinomad-skills/bash-standards)](https://github.com/balinomad-skills/bash-standards/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Triggers on all Bash scripting tasks: writing, reviewing, debugging, and improving shell scripts. Also triggers when .sh files are present, or when the user mentions bash, shell script, shebang, shellcheck, set -euo pipefail, trap, getopts, or asks to automate tasks with a shell. Keywords: bash, shell script, .sh, shell automation, shellcheck, CI script, DevOps bash, bash function, bash array, bash error handling. Does not apply to sh/zsh/fish/PowerShell scripts, general Linux command-line questions with no scripting component, or tasks where Go, Python, or another language skill is already active for the same file.
+Triggers on all Bash scripting tasks: writing, reviewing, debugging, and improving shell scripts. Provides Bash coding standards for correctness, portability, security, error handling, process control, argument parsing, and testing. Also triggers when .sh files are present, or when the user mentions bash, shell script, shebang, shellcheck, set -euo pipefail, trap, signal, lock, timeout, getopts, or asks to automate tasks with a shell. Keywords: bash, shell script, .sh, shell automation, shellcheck, CI script, DevOps bash, bash function, bash array, bash error handling, bash process control. Does not apply to sh/zsh/fish/PowerShell scripts, general Linux command-line questions with no scripting component, or tasks where Go, Python, or another language skill is already active for the same file.
 
 ## Install
 
@@ -30,9 +30,9 @@ Requires Node.js with `npx`. The command installs from the repository's default 
 npx get-skill add balinomad/bash-standards
 ```
 
-Requires Node.js with `npx`. The command installs the full skill folder, including references. It asks whether to install for the current project or for all projects. Add `-p` to install for the current project. Add `-g` to install for all projects. Add `-a` to target specific agents.
+Requires Node.js with `npx`. The command installs the full skill folder, including references. In a terminal, it asks whether to install for the current project or for all projects. In a non-interactive run, it detects the scope automatically. Use `-p` to install for the current project. Use `-g` to install for all projects. Use `-a` to target specific agents.
 
-`npx get-skill update bash-standards` keeps the skill up to date from SkillMD.
+`npx get-skill update bash-standards` re-fetches the skill from the source recorded by SkillMD.
 
 ### claude.ai
 

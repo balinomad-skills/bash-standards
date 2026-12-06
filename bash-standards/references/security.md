@@ -273,20 +273,16 @@ cwd="$(pwd -P)"
 
 ## Temporary files
 
-Always create temporary files and directories with `mktemp`. Always register cleanup with `trap … EXIT` immediately after creation. Never rely on the caller to clean up.
+Always create temporary files and directories with `mktemp`. Never rely on the caller to clean up.
 
 ```bash
 TMP_DIR=$(mktemp -d)
 readonly TMP_DIR
 TMP_FILE=$(mktemp)
 readonly TMP_FILE
-
-cleanup() {
-  rm -rf "${TMP_DIR}"
-  rm -f  "${TMP_FILE}"
-}
-trap cleanup EXIT
 ```
+
+Register cleanup with `trap … EXIT` immediately after creation. Use the idempotent cleanup pattern in `error-handling.md`; it preserves the exit status and is safe to run from both a signal handler and the `EXIT` trap.
 
 A manually constructed temporary path is a race condition and produces a predictable, attackable filename. Never construct a temporary path manually:
 

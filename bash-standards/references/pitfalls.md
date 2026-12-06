@@ -1,5 +1,7 @@
 # Common pitfalls
 
+Patterns that are syntactically valid Bash but behaviourally wrong. Flag these during review; never introduce them in new code.
+
 ## Subshell variable scoping in pipes
 
 Piping to `while` runs the loop body in a subshell. Variable assignments inside the loop do not propagate back to the parent shell.
@@ -46,6 +48,8 @@ process() {
 }
 ```
 
+See `functions.md` for the declaration rule.
+
 ## Integer vs lexicographic comparison in [[…]]
 
 `<` and `>` inside `[[…]]` compare strings lexicographically, not numerically. `"9" > "10"` is lexicographically true.
@@ -75,6 +79,8 @@ cd "${target_dir}" || { err "cannot cd to ${target_dir}"; exit 1; }
 rm -rf ./*
 ```
 
+See `error-handling.md` for the `errexit` rule.
+
 ## Hostile filenames
 
 A filename can contain spaces, newlines, glob characters, and a leading `-`. Never parse `ls` output and never split a filename on whitespace.
@@ -99,11 +105,15 @@ while IFS= read -r -d '' file; do
 done < <(find . -type f -print0)
 ```
 
+See `formatting.md` for the `read -d ''` rule.
+
 `xargs -0` consumes the same stream. Use `-r` on GNU `xargs` so an empty match does not run the command:
 
 ```bash
 find . -type f -print0 | xargs -0 -r process --
 ```
+
+See `portability.md` for GNU and BSD `xargs` differences.
 
 `mapfile -d ''` stores NUL-delimited paths in an array on Bash 4.4 and later:
 
@@ -128,6 +138,8 @@ rm -v ./*
 # Fix: use '--' to signal end of options
 rm -v -- *
 ```
+
+See `security.md` for glob safety.
 
 An unmatched glob remains literal unless `nullglob` is set. See Unintended globbing in for loops for the guard.
 
@@ -157,6 +169,8 @@ show "foo bar" "baz"
 # With "$*": count=1, arg="foo bar baz"          ← wrong
 ```
 
+See `formatting.md` for the argument-forwarding rule.
+
 ## Unquoted variable expansion
 
 Unquoted expansion performs word splitting and glob expansion.
@@ -175,6 +189,8 @@ echo $pattern   # prints filenames, not the literal string
 rm "${file}"
 echo "${pattern}"
 ```
+
+See `formatting.md` for the quoting rule.
 
 ## Unbound variables under set -u
 
@@ -279,6 +295,8 @@ while (( retries > 0 )); do
   (( retries-- )) || true   # mutation outside a conditional: needs || true
 done
 ```
+
+See `formatting.md` for the arithmetic rule.
 
 ## Commands with legitimate non-zero exits
 

@@ -6,6 +6,7 @@ license: MIT
 metadata:
     version: 1.0.0
     updated: 2026-12-05
+    bash_reviewed: 5.3.20
 ---
 
 # Bash Standards
@@ -14,11 +15,12 @@ metadata:
 
 This skill covers Bash source code only. For Markdown documentation alongside scripts, follow the conventions of the repository or project where the script is used. For architecture decisions that span multiple languages, apply this skill only to the Bash components.
 
+Coverage baseline: Bash 3.2 through Bash 5.3, reviewed against Bash 5.3.20 (2026-12-05).
+
 ## Behaviour (always applies)
 
+- `Always` and `Never` are mandatory. `Prefer` is a recommendation. Declarative rules are requirements. Do not use `should` to state a requirement.
 - Skip shell basics unless asked.
-- Determine the minimum Bash version before producing code. Use the CI matrix, the container base image, project documentation, or an explicit user statement as a signal. Use `BASH_VERSION` only to identify the running shell. Confirm the target separately.
-- If no target is detected, ask: "No Bash version detected. What is the minimum target version?" If the user asks for guidance, list versions with trade-offs. Do not assume a default. Announce the confirmed version before producing code.
 - If you can answer a request correctly without clarification, answer it. Ask only when the missing information affects correctness, behaviour, or API design. When you must ask:
     1. State the blocking question(s) explicitly.
     2. Explain briefly why it matters and what it affects.
@@ -26,14 +28,17 @@ This skill covers Bash source code only. For Markdown documentation alongside sc
 
 Wait for confirmation before applying any assumption-driven change.
 
+## Initialization Protocol (Delegated)
+
+The version-awareness protocol is strictly delegated to `references/version-awareness.md`. Immediately read and follow that file in its entirety to establish the target Bash version and the strict or non-strict mode.
+
 ## Reference files: load based on task
 
 | Primary task                                                 | Read                                                                                                                                                                       |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Writing a new script from scratch                            | `references/error-handling.md` + `references/naming.md` + `references/formatting.md` + `references/functions.md` + `references/arguments.md` + `references/portability.md` |
 | Reviewing, debugging, fixing, or changing an existing script | `references/pitfalls.md` + `references/error-handling.md` + `references/testing.md`                                                                                        |
-| General Bash question with no code                           | `references/formatting.md` only                                                                                                                                            |
-| Fallback: any other Bash task with code                      | the reference files relevant to the task                                                                                                                                   |
+| Fallback: any other Bash task                                | the reference files relevant to the task                                                                                                                                   |
 
 Choose one primary row. Use the fallback only when no primary row applies.
 
@@ -42,9 +47,11 @@ Choose one primary row. Use the fallback only when no primary row applies.
 | Security audit or hardening                           | `references/security.md` + `references/pitfalls.md` (if not already loaded) |
 | Argument parsing, options, or usage text              | `references/arguments.md`                                                   |
 | Error handling, traps, process control, or exit codes | `references/error-handling.md`                                              |
-| Testing, CI integration, or linting                   | `references/testing.md`                                                     |
-| Naming, style, or formatting                          | `references/naming.md` + `references/formatting.md`                         |
-| Bash version or GNU/BSD utility differences           | `references/portability.md`                                                 |
+| Testing and test design                               | `references/testing.md`                                                     |
+| Tool selection, linting, CI integration               | `references/tooling.md`                                                     |
+| Naming, style, or code formatting                     | `references/naming.md` + `references/formatting.md`                         |
+| Bash feature matrix or GNU/BSD utility differences    | `references/portability.md`                                                 |
+| Session-start target version and mode                 | `references/version-awareness.md`                                           |
 
 Add every topic row that the task explicitly covers. Do not add a topic row that the task does not cover.
 

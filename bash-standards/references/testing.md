@@ -1,71 +1,6 @@
 # Testing
 
-## ShellCheck
-
-Run ShellCheck on every script before committing. Resolve all warnings. They indicate real bugs, not just style issues.
-
-```bash
-shellcheck script.sh
-shellcheck -x script.sh              # follow 'source' directives
-shellcheck --severity=warning *.sh   # warning and above only
-```
-
-Commit a `.shellcheckrc` at the repository root so local and CI runs use the same shell and source paths:
-
-```ini
-shell=bash
-external-sources=true
-source-path=SCRIPTDIR
-```
-
-Set severity on the command line. `.shellcheckrc` does not set `--severity`.
-
-ShellCheck does not parse BATS syntax. Lint the sourced functions in their `.sh` files and exclude `.bats` files from the ShellCheck hook.
-
-When you must suppress a specific check, explain why in the same line:
-
-```bash
-# shellcheck disable=SC2086  # intentional splitting of a space-separated list
-printf '%s\n' ${list}
-```
-
-Never use `# shellcheck disable` as a way to silence warnings you do not understand. If ShellCheck fires on code that looks correct, read the linked wiki page. The bug is almost always real.
-
-```bash
-# Bad: suppression with no reason
-# shellcheck disable=SC2064
-trap "rm -f '${tmp}'" EXIT
-
-# Good: reason on the same line
-# shellcheck disable=SC2064  # expand the path now, not at trap time
-trap "rm -f '${tmp}'" EXIT
-```
-
-## Formatting with shfmt
-
-Run `shfmt` in check mode before committing. Keep local and CI settings in `.editorconfig`:
-
-```ini
-[*.sh]
-indent_style = space
-indent_size = 2
-case_indent = true
-space_redirects = true
-language_dialect = bash
-
-[*.bats]
-indent_style = space
-indent_size = 2
-language_dialect = bats
-```
-
-```bash
-shfmt -d scripts tests
-```
-
-`-d` prints a diff and exits non-zero when a file needs formatting. Use `-w` to write changes. `.editorconfig` selects the Bash dialect for `.sh` files and the BATS dialect for `.bats` files. Use `-ln bats` only when a BATS file does not use the `.bats` extension.
-
-Match the project's existing indentation. Set `indent_style = tab` or `indent_size = 4` when the project already uses them.
+For tool selection, installation, pin sources, and CI integration, see `tooling.md`. For runtime utility portability, see `portability.md`.
 
 ## Syntax check
 
@@ -75,11 +10,11 @@ Run `bash -n` as a pre-flight check before you execute a script in CI:
 bash -n script.sh && echo "syntax OK"
 ```
 
-`bash -n` parses without executing. It catches syntax errors but not runtime errors, so use it together with ShellCheck.
+`bash -n` parses without executing. It catches syntax errors but not runtime errors, so use it together with the project's linter.
 
 ## Unit testing with BATS
 
-Use [BATS (Bash Automated Testing System)](https://github.com/bats-core/bats-core) for unit-style tests of individual functions. Structure tests to mirror the source tree:
+If the project uses [BATS (Bash Automated Testing System)](https://github.com/bats-core/bats-core), use it for unit-style tests of individual functions and structure tests to mirror the source tree. If the project uses another framework, apply the same test design rules with that framework. For BATS installation and pin sources, see `tooling.md`.
 
 ```text
 project/
@@ -161,7 +96,7 @@ teardown_file() {
 
 ### Helper libraries
 
-Load `bats-support`, `bats-assert`, and `bats-file` in `setup`. Use `bats_load_library` when the helpers are installed through `BATS_LIB_PATH`, or `load` when they are vendored under `test/test_helper`:
+Load `bats-support`, `bats-assert`, and `bats-file` in `setup`. Use `bats_load_library` when `BATS_LIB_PATH` contains the helpers (see `tooling.md` for installation), or `load` when they are vendored under `test/test_helper`:
 
 ```bash
 setup() {
@@ -231,7 +166,7 @@ Invocation:
 DEBUG=true ./script.sh arg1 arg2
 ```
 
-`set -x` prints commands and their expanded arguments. Never enable `DEBUG` when any of these contain secrets: arguments, environment variables, or files. Keep `DEBUG` off in production.
+`set -x` prints commands and their expanded arguments. Never enable `DEBUG` when any of these contain secrets: arguments, environment variables, or files. Keep `DEBUG` off in production. See `security.md` for the full process-exposure and xtrace rules.
 
 To trace only a specific section:
 
@@ -240,97 +175,6 @@ set -x
 risky_operation
 set +x
 ```
-
-## Pre-commit
-
-Run the same lint and formatting checks locally that CI runs. Pin every hook to a reviewed revision:
-
-```yaml
-repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
-    hooks:
-      - id: check-added-large-files
-      - id: end-of-file-fixer
-      - id: trailing-whitespace
-  - repo: https://github.com/koalaman/shellcheck-precommit
-    rev: v0.12.0
-    hooks:
-      - id: shellcheck
-        args: ["--severity=warning", "-x"]
-        exclude: '\.bats$'
-  - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.15.0-1
-    hooks:
-      - id: shfmt
-        args: ["-d", "-i", "2", "-ci"]
-        exclude: '\.bats$'
-```
-
-```bash
-pre-commit install
-pre-commit run --all-files
-```
-
-Pin each `rev` to a reviewed version tag. Run `pre-commit autoupdate` deliberately and review the diff. Run `shfmt -d tests` separately for `.bats` files.
-
-Adjust `-i` and the `.editorconfig` together when the project uses tabs or four spaces. The official ShellCheck hook runs in Docker. If Docker is unavailable, run ShellCheck directly.
-
-## CI integration
-
-Run ShellCheck, `shfmt`, and BATS in every CI pipeline that contains shell scripts. Use a version matrix that includes the confirmed minimum Bash and the newest supported Bash. Replace the example versions with the project's confirmed values:
-
-GitHub Actions example:
-
-```yaml
-name: CI
-
-on:
-  push:
-  pull_request:
-
-permissions:
-  contents: read
-
-jobs:
-  shell:
-    name: Bash ${{ matrix.bash }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            bash: "5.x"
-          - os: macos-latest
-            bash: "3.2"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Setup BATS
-        id: setup-bats
-        uses: bats-core/bats-action@3566550e0f594451ac0f58fcbfdeca93aa29a45e  # 4.1.0
-
-      - name: Record Bash version
-        run: /bin/bash --version
-
-      - name: Pre-commit
-        if: runner.os == 'Linux'
-        run: |
-          python -m pip install pre-commit==4.7.0
-          pre-commit run --all-files
-
-      - name: Test
-        env:
-          BATS_LIB_PATH: ${{ steps.setup-bats.outputs.lib-path }}
-        run: /bin/bash "$(command -v bats)" tests/
-```
-
-Pin every action to a full commit SHA and record the release in a comment. Never use a mutable tag such as `@v4`.
-
-Set `permissions: contents: read` at workflow level. Grant `contents: write` only to a job that publishes a release.
-
-Run the pre-commit step only on Linux when the ShellCheck hook uses Docker. Run the BATS suite on every Bash version in the matrix. Add a container job for each intermediate version that the feature matrix requires.
 
 ## Testing functions in isolation
 

@@ -72,7 +72,7 @@ process() {
 }
 ```
 
-An argument default is the exception. Keep a combined declaration such as `local prefix="${2:-$(basename "$1")}"` when the fallback value is not used for control flow. ShellCheck 0.11.0 does not flag this form.
+An argument default is the exception. Keep a combined declaration such as `local prefix="${2:-$(basename "$1")}"` when the fallback value is not used for control flow. ShellCheck 0.12.0 does not flag this form.
 
 ## Docstring
 

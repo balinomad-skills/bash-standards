@@ -15,7 +15,7 @@ metadata:
 
 This skill covers Bash source code only. For Markdown documentation alongside scripts, follow the conventions of the repository or project where the script is used. For architecture decisions that span multiple languages, apply this skill only to the Bash components.
 
-Coverage baseline: Bash 3.2 through Bash 5.3, reviewed against Bash 5.3.20 (2026-12-05).
+Coverage baseline: Bash 3.2 through Bash 5.3.20, reviewed on 2026-12-05.
 
 ## Behaviour (always applies)
 
@@ -62,6 +62,6 @@ Load only what the task requires. Never pre-load all files. Do not load a file t
 - Every script starts with `#!/usr/bin/env bash`.
 - Enable strict mode immediately after the shebang with `set -euo pipefail`.
 - All error messages go to STDERR. Normal output goes to STDOUT.
-- Never produce code that fails ShellCheck at warning level or above.
+- Never produce code that fails ShellCheck at warning level or above for the project's pinned ShellCheck version. If the project has no pin, use the default in `references/tooling.md`.
 - Prefer alternatives to `eval`. Never pass external or unvalidated input to `eval`. Use arrays, `printf -v`, `${!name}`, `local -n` on Bash 4.3 and later, or `case` dispatch.
 - Never hardcode secrets, passwords, or tokens in a script.

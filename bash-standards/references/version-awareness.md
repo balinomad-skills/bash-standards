@@ -2,7 +2,7 @@
 
 ## Coverage
 
-This skill covers Bash 3.2 through Bash 5.3. The confirmed target controls feature choice. A target outside this range is outside the skill's coverage. State the limit and ask before proceeding.
+This skill covers Bash 3.2 through Bash 5.3.20. The confirmed target controls feature choice. A target outside this range is outside the skill's coverage. State the limit and ask before proceeding.
 
 ## Session-start protocol
 

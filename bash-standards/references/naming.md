@@ -34,7 +34,7 @@ process_file() {
 }
 ```
 
-Never reuse a variable name for a different purpose within the same scope. Never overwrite or repurpose environment variables or shell built-ins: `PATH`, `HOME`, `USER`, `SHELL`, `IFS`, `PS1`, `SECONDS`, `RANDOM`, `PIPESTATUS`, `LINENO`, `FUNCNAME`, `BASH_SOURCE`. Extending `PATH` with a prefix is allowed.
+Never reuse a variable name for a different purpose within the same scope. Never overwrite or repurpose environment variables or special shell variables: `PATH`, `HOME`, `USER`, `SHELL`, `IFS`, `PS1`, `SECONDS`, `RANDOM`, `PIPESTATUS`, `LINENO`, `FUNCNAME`, `BASH_SOURCE`. Extending `PATH` with a prefix is allowed.
 
 ```bash
 # Bad: 'target' means two different things

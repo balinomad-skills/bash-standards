@@ -12,11 +12,11 @@ parse_args() {
     err "usage: ${0##*/} <port>"
     exit 64
   fi
-  if ! [[ "${port}" =~ ^[0-9]+$ ]]; then
+  if ! [[ "${port}" =~ ^[0-9]{1,5}$ ]]; then
     err "port must be a positive integer, got: ${port}"
     exit 64
   fi
-  if (( port < 1 || port > 65535 )); then
+  if (( 10#${port} < 1 || 10#${port} > 65535 )); then
     err "port out of range (1–65535): ${port}"
     exit 64
   fi
@@ -73,11 +73,11 @@ curl \
   "${url}"
 ```
 
-- `--fail` returns an error for HTTP 400 and above. Authentication responses 401 and 407 can bypass `--fail`; check them separately. Use `--fail-with-body` only when the error body is required.
+- `--fail` returns an error for HTTP 400 and above. Authentication responses 401 and 407 can bypass `--fail`; check them separately. Use `--fail-with-body` (curl 7.76.0 or later) only when the error body is required.
 - `--connect-timeout` bounds DNS, TCP, and TLS setup. `--max-time` bounds the whole transfer.
-- Apply `--retry` only to idempotent requests. Never add `--retry-all-errors` to a request that can create or modify state.
+- Apply `--retry` only to idempotent requests. Never add `--retry-all-errors` (curl 7.71.0 or later) to a request that can create or modify state.
 - Keep TLS certificate verification enabled. Never use `--insecure` or `-k`. Use `--cacert` for a private CA.
-- `--proto '=https'` and `--proto-redir '=https'` reject plaintext HTTP, including redirects.
+- `--proto '=https'` and `--proto-redir '=https'` reject plaintext HTTP, including redirects. `--proto-redir` is documented as curl 7.21.0 or later; the curl.1 shipped in 7.21.0 says 7.20.2, so treat 7.20.2 as the floor.
 - Never put a secret in a URL. Query strings appear in proxy logs and server logs.
 
 Never pipe downloaded content to a shell:
@@ -100,7 +100,7 @@ bash "${installer}"
 
 `sha256sum` is GNU coreutils. Use `shasum -a 256` on macOS.
 
-Bound commands that do not provide their own timeout:
+Bound commands that do not provide their own timeout. `--kill-after` requires GNU coreutils 8.5 or later; macOS has no stock `timeout`.
 
 ```bash
 timeout --signal=TERM --kill-after=5s 30s command || {
@@ -175,7 +175,7 @@ printf '%s\n' "${API_TOKEN}" | command --password-stdin
 
 ### curl secrets
 
-Read secrets from a config file or a header file. Both files must be mode 0600:
+Read secrets from a config file or a header file. Both files must be mode 0600. `--header @file` requires curl 7.55.0 or later:
 
 ```bash
 # Header file: /run/secrets/api_headers, mode 0600
@@ -360,7 +360,7 @@ rm -- "${filename}"   # explicitly safe: '--' prevents '-rf' as a filename
 
 # Dangerous: constructing command strings from input
 cmd="process_${user_input}_file"
-$cmd   # executes whatever the user injected
+$cmd   # executes an attacker-chosen command name; does not re-parse shell metacharacters
 
 # Safe: validated dispatch only
 if [[ "${mode}" =~ ^(fast|safe|dry)$ ]]; then

@@ -8,7 +8,7 @@ The env-portable form is:
 #!/usr/bin/env bash
 ```
 
-`#!/bin/bash` assumes bash lives at `/bin/bash`. That assumption breaks on macOS with Homebrew bash, NixOS, and many container base images.
+`#!/bin/bash` assumes bash lives at `/bin/bash`. On macOS that selects Apple's Bash 3.2.57, not a Homebrew bash under `/opt/homebrew/bin` or `/usr/local/bin`. The shebang fails only where `/bin/bash` is absent, such as NixOS or a BusyBox-based image like Alpine.
 
 ## Indentation
 

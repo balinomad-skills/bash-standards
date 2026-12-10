@@ -57,7 +57,7 @@ compute() {
 }
 ```
 
-When capturing command output into a local variable, declare and assign on separate lines. A combined `local var=$(cmd)` masks the exit status of `cmd` because `local` itself exits 0 regardless:
+When capturing command output into a local variable, declare and assign on separate lines. A combined `local var=$(cmd)` masks the exit status of `cmd` because `local` returns 0 for a valid declaration:
 
 ```bash
 # Bad: exit status of 'get_value' is swallowed by 'local'
@@ -163,7 +163,7 @@ run_job() {
   process_files
   send_report
 }
-# cleanup_dirs is registered with trap in main, not called here
+# cleanup_dirs is not called here
 ```
 
 ## Output conventions
@@ -171,7 +171,7 @@ run_job() {
 Apply the STDOUT and STDERR contract from `SKILL.md` to every function. The caller or user consumes return data and progress output on STDOUT. Error messages and warnings go to STDERR.
 
 - Return 0 for success, non-zero for failure.
-- When returning an error, always emit an error message to STDERR in the same call. Do not return 1 silently and expect the caller to diagnose it.
+- When returning an error the caller must diagnose, emit an error message to STDERR in the same call. Predicate functions and cleanup or teardown paths may return non-zero without a message.
 
 ```bash
 # Bad: caller has no information about what failed

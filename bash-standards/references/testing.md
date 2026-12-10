@@ -68,7 +68,7 @@ bats tests/ --tap          # TAP output for CI
 
 ### File and test fixtures
 
-Use `setup_file` and `teardown_file` for state shared by every test in a file. Use `BATS_TEST_TMPDIR` for per-test output and `BATS_FILE_TMPDIR` for shared fixtures:
+Use `setup_file` and `teardown_file` for state shared by every test in a file. Use `BATS_TEST_TMPDIR` for per-test output and `BATS_FILE_TMPDIR` for shared fixtures (Bats 1.4.0 or later):
 
 ```bash
 #!/usr/bin/env bats
@@ -92,11 +92,11 @@ teardown_file() {
 }
 ```
 
-`setup_file` runs once before the first test in the file. `teardown_file` runs once after the last test. `BATS_TEST_TMPDIR` is a fresh directory for each test.
+`setup_file` runs once before the first test in the file. `teardown_file` runs once after the last test. `BATS_TEST_TMPDIR` is a fresh directory for each test. Both variables require Bats 1.4.0 or later. On older Bats, use `BATS_TMPDIR` or `mktemp` and clean up in `teardown`.
 
 ### Helper libraries
 
-Load `bats-support`, `bats-assert`, and `bats-file` in `setup`. Use `bats_load_library` when `BATS_LIB_PATH` contains the helpers (see `tooling.md` for installation), or `load` when they are vendored under `test/test_helper`:
+Load `bats-support`, `bats-assert`, and `bats-file` in `setup`. Use `bats_load_library` (Bats 1.6.0 or later) when `BATS_LIB_PATH` contains the helpers (see `tooling.md` for installation), or `load` when they are vendored under `test/test_helper`; `load` resolves relative to the test file, so the vendored path must be relative to the test file (for example `../test/test_helper/...` when tests live in `tests/`):
 
 ```bash
 setup() {
@@ -111,6 +111,8 @@ setup() {
   assert_file_exists "${BATS_TEST_TMPDIR}/output.txt"
 }
 ```
+
+On older Bats, replace these calls with `load` and relative or absolute paths.
 
 Use `assert_success`, `assert_failure`, `assert_output`, and `assert_file_exists` instead of hand-written status checks when the helper is available.
 

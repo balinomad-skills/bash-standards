@@ -4,7 +4,7 @@ Patterns that are syntactically valid Bash but behaviourally wrong. Flag these d
 
 ## Subshell variable scoping in pipes
 
-Piping to `while` runs the loop body in a subshell. Variable assignments inside the loop do not propagate back to the parent shell.
+Piping to `while` runs the loop body in a subshell by default, so variable assignments inside the loop do not propagate back to the parent shell. With `shopt -s lastpipe` (Bash 4.2+) and job control off, the last pipeline element runs in the current shell, so the loop body and its assignments do propagate.
 
 ```bash
 # Bug: last_line is always "NULL" after the loop exits
@@ -70,7 +70,7 @@ if (( count > 10 )); then echo "too many"; fi
 Always guard `cd` explicitly.
 
 ```bash
-# Risky: a plain cd failure aborts without a clear diagnostic
+# Risky under set -e: a plain cd failure aborts; without errexit the script continues in the previous directory
 cd "${target_dir}"
 rm -rf ./*
 
@@ -97,7 +97,7 @@ for file in ${files}; do
 done
 ```
 
-Use NUL-delimited output for filesystem traversal. `find -print0` and `read -d ''` preserve every byte except NUL:
+Use NUL-delimited output for filesystem traversal. `find -print0` and `read -r -d ''` preserve every byte except NUL:
 
 ```bash
 while IFS= read -r -d '' file; do
@@ -181,9 +181,9 @@ file="my report.txt"
 # Bug: rm receives two arguments: "my" and "report.txt"
 rm $file
 
-# Bug: if the value contains '*', globs expand to filenames
+# Bug: if the value contains '*' and a matching file exists, globs expand to filenames
 pattern="*.log"
-echo $pattern   # prints filenames, not the literal string
+echo $pattern   # prints filenames when matches exist, otherwise the literal string
 
 # Fix: always quote
 rm "${file}"
@@ -194,7 +194,7 @@ See `formatting.md` for the quoting rule.
 
 ## Unbound variables under set -u
 
-`set -u` exits the script on any reference to an unset variable. Optional variables must provide a default:
+`set -u` exits the script on an unset variable without a default. Optional variables must provide a default:
 
 ```bash
 # Bug: exits immediately if OPTIONAL_VAR is not in the environment
@@ -249,7 +249,7 @@ shopt -u nullglob
 
 ## Arithmetic expressions that evaluate to zero exit non-zero
 
-`(( expr ))` uses the arithmetic result as the exit status. A result of 0 (mathematically zero or false) exits 1, which triggers `set -e`. This is the most common cause of surprise crashes under strict mode.
+The exit status is 0 when the result is non-zero and 1 when it is zero; it is not the numeric result. A result of 0 (mathematically zero or false) exits 1, which triggers `set -e`. This is the most common cause of surprise crashes under strict mode.
 
 ```bash
 set -euo pipefail
@@ -300,20 +300,34 @@ See `formatting.md` for the arithmetic rule.
 
 ## Commands with legitimate non-zero exits
 
-Several standard commands exit non-zero in non-error situations. Under `set -e`, each one is a latent crash. Know the list and guard each command as the table shows.
+Several standard commands exit non-zero in non-error situations. Under `set -e`, each one is a latent crash. Know the list and guard each command as shown below.
 
-| Command             | Non-zero exit meaning                        | Safe pattern                                     |
-| ------------------- | -------------------------------------------- | ------------------------------------------------ |
-| `grep`              | 1 = no match, 2 = error                      | `grep … \|\| true` or check `[[ $? -le 1 ]]`     |
-| `diff`              | 1 = files differ, 2 = error                  | `diff … \|\| [[ $? -eq 1 ]]`                     |
-| `pkill` / `killall` | 1 = no matching process                      | `pkill … \|\| true`                              |
-| `flock`             | 1 = lock not acquired (with `-n`)            | guard with `if flock -n …`                       |
-| `read`              | 1 = EOF reached                              | `while read -r line \|\| [[ -n "${line}" ]]; do` |
-| `(( expr ))`        | 1 = expression evaluates to 0                | `(( expr )) \|\| true`                           |
-| `type -P`           | 1 = command not found                        | use inside `if` or check `\|\| true`             |
-| `wait $pid`         | inherits the exit code of the waited process | capture and test explicitly                      |
+- `grep`
+  - Exit statuses: 1 = no match, 2 = error.
+  - Safe patterns: `grep … || true`; `grep … || code=$?; [[ $code -le 1 ]]`.
+- `diff`
+  - Exit statuses: 1 = files differ, 2 = error.
+  - Safe pattern: `diff … || [[ $? -eq 1 ]]`.
+- `pkill` / `killall`
+  - Exit status: 1 = no matching process.
+  - Safe pattern: `pkill … || true`.
+- `flock`
+  - Exit status: 1 = lock not acquired (with `-n`).
+  - Safe pattern: `if flock -n …`.
+- `read`
+  - Exit status: 1 = EOF reached.
+  - Safe pattern: `while read -r line || [[ -n "${line}" ]]; do`.
+- `(( expr ))`
+  - Exit status: 1 = expression evaluates to 0.
+  - Safe pattern: `(( expr )) || true`.
+- `type -P`
+  - Exit status: 1 = command not found.
+  - Safe pattern: use inside `if` or check `|| true`.
+- `wait $pid`
+  - Exit status: inherited from the waited process.
+  - Safe pattern: capture and test explicitly.
 
-`mapfile` and `readarray` return 0 on empty input in Bash 4.0 through 5.3. Do not add `|| true`, because that guard hides read failures. If a specific Bash build returns non-zero, name that build and guard only that build.
+`mapfile` and `readarray` return 0 on empty input in Bash 4.0 and later. Do not add `|| true`, because that guard hides read failures. If a specific Bash build returns non-zero, name that build and guard only that build.
 
 ```bash
 # grep: capturing match count without crashing on no-match

@@ -160,6 +160,8 @@ child_pid=$!
 kill -TERM -- "-${child_pid}"
 ```
 
+`setsid` execs an external program; `run_child` must be an external command, not a shell function.
+
 - Send `TERM` before `KILL`. The handler sends `TERM` after 5 seconds and `KILL` after 10 seconds.
 - Wait for the child after signaling it. The handler reaps the child before cleanup.
 
@@ -255,6 +257,8 @@ if (( ${#jobs[@]} )); then
 fi
 ```
 
+`xargs` requires an external command; `process_job` must be an external command, not a shell function.
+
 **Portable fallback for Bash 3.2:**
 
 ```bash
@@ -277,7 +281,7 @@ exit "${status}"
 
 ## Atomic writes
 
-Write to a temporary file in the destination directory, then rename it over the destination with `mv`. A rename on the same filesystem is atomic. A temporary file in another directory or on another filesystem is not atomic.
+Write to a temporary file in the destination directory, then rename it over the destination with `mv`. A rename on the same filesystem is atomic. A temporary file in another directory on the same filesystem is still atomic: rename(2) moves between directories on one filesystem. Only a different filesystem (EXDEV) forces `mv` to copy and loses atomicity.
 
 ```bash
 write_atomic() {
@@ -347,21 +351,23 @@ wait "${watchdog}" 2>/dev/null || true
 exit "${status}"
 ```
 
+`setsid` execs an external program; `run_child` must be an external command, not a shell function.
+
 `setsid` is part of util-linux. Stock macOS does not provide it. Without `setsid`, use a watchdog that signals the child PID and accept that grandchildren may survive.
 
 ## Exit codes
 
-Use these conventional exit codes for consistency with the shell ecosystem:
+Use these conventional exit codes for consistency with the shell ecosystem. Codes 0, 1, 2, 126, 127, and 128+N are Bash/POSIX conventions; 64 is the BSD sysexits EX_USAGE code, which FreeBSD marks deprecated and non-portable:
 
-| Code  | Meaning                                        |
-| ----- | ---------------------------------------------- |
-| 0     | Success                                        |
-| 1     | General error                                  |
-| 2     | Misuse of a shell built-in or invalid dispatch |
-| 64    | CLI usage error                                |
-| 126   | Command found but not executable               |
-| 127   | Command not found                              |
-| 128+N | Terminated by signal N                         |
+| Code  | Meaning                            |
+| ----- | ---------------------------------- |
+| 0     | Success                            |
+| 1     | General error                      |
+| 2     | Misuse of a shell built-in         |
+| 64    | BSD sysexits EX_USAGE (deprecated) |
+| 126   | Command found but not executable   |
+| 127   | Command not found                  |
+| 128+N | Terminated by signal N             |
 
 Define named constants for domain-specific error codes. Never use a bare integer when a named constant applies:
 
@@ -404,6 +410,8 @@ Always check return values for commands that can fail silently. A plain `cd` fai
 - a command prefixed with `!`
 - a function called from any of these
 
+With `pipefail` set (the file's baseline), a failing non-final pipeline stage makes the pipeline return non-zero, so `errexit` exits. The non-final-stage exemption applies only when `pipefail` is off.
+
 ```bash
 # Wrong: a plain cd failure aborts without a clear diagnostic
 cd "${dir}"
@@ -425,6 +433,8 @@ if [[ "${pipe_status[1]}" -ne 0 ]]; then
   err "process_data failed"; exit 1
 fi
 ```
+
+Under the `set -euo pipefail` baseline, a failing pipeline exits before the capture. Run the pipeline in an `if` or `||` context, or suspend `errexit` around it.
 
 ## Intentional error suppression
 

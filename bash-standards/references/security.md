@@ -223,7 +223,7 @@ cd -- "${target_dir}" || {
 
 Bash resets `IFS` at startup. Sourced code can change it. Use `IFS=...` only as a command prefix; never assign it globally.
 
-Unset `LD_PRELOAD` and `LD_LIBRARY_PATH` before running external commands. They can inject code into every dynamically linked child. A clean environment is required for the current Bash process because the loader reads them before the script starts:
+Unset `LD_PRELOAD` and `LD_LIBRARY_PATH` before running external commands. They can inject code into every dynamically linked child. Unsetting them inside the script protects later children only. The current Bash process already started, so the loader read them before the script began. Start a privileged script with a clean environment:
 
 ```bash
 unset LD_PRELOAD LD_LIBRARY_PATH
@@ -264,7 +264,7 @@ Use `sudo -n` for non-interactive elevation. It fails instead of prompting. Perm
 sudo -n /usr/local/bin/restart-service
 ```
 
-Never use `HOME`, `USER`, `LOGNAME`, `PWD`, `SHELL`, or `HOSTNAME` for authorization or path construction. Resolve identity with `id -un` and paths with `pwd -P`:
+Never use `HOME`, `USER`, `LOGNAME`, `PWD`, `SHELL`, or `HOSTNAME` for authorization or for constructing a privileged path. For an unprivileged per-user state directory, `${HOME}` is acceptable. Resolve identity with `id -un` and the working directory with `pwd -P`:
 
 ```bash
 user="$(/usr/bin/id -un)"
@@ -354,9 +354,13 @@ chmod 644 lib/utils.sh
 Never concatenate unvalidated input into a command string. Pass values as arguments, quote them correctly, and use `--` to signal end-of-options where the command supports it:
 
 ```bash
-# Dangerous: "${filename}" could contain spaces, semicolons, or $()
-rm "${filename}"   # mostly safe with quotes, but…
-rm -- "${filename}"   # explicitly safe: '--' prevents '-rf' as a filename
+# Quoting prevents word splitting and pathname expansion of the value.
+# Expansion does not re-parse the value as code, so ';' and '$()' in it stay literal, quoted or not.
+# Quoting does not stop option parsing: a value such as '-rf' is still read as an option.
+rm "${filename}"
+
+# '--' ends option parsing, so rm reads '-rf' as a filename
+rm -- "${filename}"
 
 # Dangerous: constructing command strings from input
 cmd="process_${user_input}_file"

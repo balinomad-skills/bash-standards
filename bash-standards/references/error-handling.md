@@ -117,7 +117,14 @@ Never use `trap '' EXIT` in a subshell to suppress the parent's cleanup. The com
 
 ## Signals
 
-Trap `INT`, `TERM`, and `HUP` when the script creates temporary state or starts child processes. In the handler, remove the trap, forward the signal when needed, escalate to `TERM` and `KILL`, reap the child, run cleanup, then re-raise the signal so the caller observes the signal exit status:
+Trap `INT`, `TERM`, and `HUP` when the script creates temporary state or starts child processes. In the handler:
+
+1. Remove the trap.
+2. Forward the signal when needed.
+3. Escalate to `TERM`, then `KILL`.
+4. Reap the child.
+5. Run cleanup.
+6. Re-raise the signal so the caller observes the signal exit status.
 
 ```bash
 child_pid=
@@ -388,15 +395,15 @@ Route all output through timestamped helpers. Define them near the top of every 
 
 ```bash
 err() {
-  echo "[$(date +'%Y-%m-%dT%H:%M:%S%z')] ERROR: $*" >&2
+  printf '[%s] ERROR: %s\n' "$(date +'%Y-%m-%dT%H:%M:%S%z')" "$*" >&2
 }
 
 warn() {
-  echo "[$(date +'%Y-%m-%dT%H:%M:%S%z')] WARN: $*" >&2
+  printf '[%s] WARN: %s\n' "$(date +'%Y-%m-%dT%H:%M:%S%z')" "$*" >&2
 }
 
 info() {
-  echo "[$(date +'%Y-%m-%dT%H:%M:%S%z')] INFO: $*"
+  printf '[%s] INFO: %s\n' "$(date +'%Y-%m-%dT%H:%M:%S%z')" "$*"
 }
 ```
 

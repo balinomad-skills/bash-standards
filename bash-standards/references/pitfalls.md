@@ -1,6 +1,6 @@
 # Common pitfalls
 
-Patterns that are syntactically valid Bash but behaviourally wrong. Flag these during review; never introduce them in new code.
+Patterns that are syntactically valid Bash but behaviorally wrong. Flag these during review; never introduce them in new code.
 
 ## Subshell variable scoping in pipes
 
@@ -249,7 +249,7 @@ shopt -u nullglob
 
 ## Arithmetic expressions that evaluate to zero exit non-zero
 
-The exit status is 0 when the result is non-zero and 1 when it is zero; it is not the numeric result. A result of 0 (mathematically zero or false) exits 1, which triggers `set -e`. This is the most common cause of surprise crashes under strict mode.
+The exit status is 0 when the result is non-zero and 1 when it is zero; it is not the numeric result. A result of 0 (mathematically zero or false) exits 1, which triggers `set -e`.
 
 ```bash
 set -euo pipefail

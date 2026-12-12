@@ -17,11 +17,11 @@ This skill covers Bash source code only. For Markdown documentation alongside sc
 
 Coverage baseline: Bash 3.2 through Bash 5.3.20, reviewed on 2026-12-05.
 
-## Behaviour (always applies)
+## Behavior (always applies)
 
 - `Always` and `Never` are mandatory. `Prefer` is a recommendation. Declarative rules are requirements. Do not use `should` to state a requirement.
 - Skip shell basics unless asked.
-- If you can answer a request correctly without clarification, answer it. Ask only when the missing information affects correctness, behaviour, or API design. When you must ask:
+- If you can answer a request correctly without clarification, answer it. Ask only when the missing information affects correctness, behavior, or API design. When you must ask:
     1. State the blocking question(s) explicitly.
     2. Explain briefly why it matters and what it affects.
     3. List options with trade-offs and a recommended default.
@@ -59,8 +59,10 @@ Load only what the task requires. Never pre-load all files. Do not load a file t
 
 ## Rules that always apply
 
-- Every script starts with `#!/usr/bin/env bash`.
+- Every executable Bash script starts with `#!/usr/bin/env bash`.
 - Enable strict mode immediately after the shebang with `set -euo pipefail`.
+- BATS test files start with `#!/usr/bin/env bats` and follow BATS conventions; do not add `set -euo pipefail` to them.
+- Sourced libraries carry no shebang and do not enable strict mode; the calling script owns strict mode.
 - All error messages go to STDERR. Normal output goes to STDOUT.
 - Never produce code that fails ShellCheck at warning level or above for the project's pinned ShellCheck version. If the project has no pin, use the default in `references/tooling.md`.
 - Prefer alternatives to `eval`. Never pass external or unvalidated input to `eval`. Use arrays, `printf -v`, `${!name}`, `local -n` on Bash 4.3 and later, or `case` dispatch.

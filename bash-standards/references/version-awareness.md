@@ -58,7 +58,7 @@ The user may override the version or the mode at any time. Announce the change b
 
 ### Part 2: continuous rules
 
-#### Rule 1: mode behaviour
+#### Rule 1: mode behavior
 
 In non-strict mode, use this format when a newer version enables a better solution:
 

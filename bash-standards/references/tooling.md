@@ -12,7 +12,9 @@ The table lists default tools; it is not a mandatory stack. The per-tool section
 
 ## Default tools
 
-Use this table when the project has no tool for a role. `Requires` lists the additional runtime the default tool needs. `None` means the tool is a standalone binary. `Install reference` gives the exact package, hook, or repository reference the skill recommends. CI-specific installers are in the BATS and CI sections. `Tool version` gives the version of the default tool that reference installs. The install reference and the tool version are separate because a hook or repository can have its own release number. The ShellCheck hook runs in Docker. The `Requires` value describes ShellCheck itself. These are defaults. Use the project's existing tool when it has one.
+Use this table when the project has no tool for a role. `Requires` lists the additional runtime the default tool needs. `None` means the tool is a standalone binary. `Install reference` gives the exact package, hook, or repository reference the skill recommends. CI-specific installers are in the BATS and CI sections. `Tool version` gives the version of the default tool that reference installs. The install reference and the tool version are separate because a hook or repository can have its own release number.
+
+The ShellCheck hook runs in Docker. The `Requires` value describes ShellCheck itself. These are defaults. Use the project's existing tool when it has one.
 
 | Role           | Default tool | Requires  | Install reference                         | Tool version |
 | -------------- | ------------ | --------- | ----------------------------------------- | ------------ |
@@ -38,7 +40,7 @@ The table is illustrative, not exhaustive. Use the project's existing tool when 
 
 ## ShellCheck
 
-ShellCheck is the default static analyzer. If the project uses ShellCheck, run it on every script before committing and resolve all findings; they include real bugs and style-level checks, and the default severity is style. If the project uses another linter, apply the same rule.
+ShellCheck is the default static analyzer. If the project uses ShellCheck, run it on every script before committing and resolve every finding at warning level or above. The hook sets `--severity=warning` for this reason; style-only findings are optional. If the project uses another linter, apply the same rule.
 
 ```bash
 shellcheck script.sh
@@ -65,7 +67,7 @@ When you must suppress a specific check, explain why in the same line:
 printf '%s\n' ${list}
 ```
 
-Never use `# shellcheck disable` as a way to silence warnings you do not understand. If ShellCheck fires on code that looks correct, read the linked wiki page. The bug is almost always real.
+Never use `# shellcheck disable` as a way to silence warnings you do not understand. If ShellCheck fires on code that looks correct, read the linked wiki page. Treat the finding as real until you prove otherwise.
 
 ```bash
 # Bad: suppression with no reason
@@ -134,6 +136,7 @@ repos:
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.15.0-1
     hooks:
+      # This hook ignores .editorconfig; the args below set the formatting options
       - id: shfmt
         args: ["-d", "-i", "2", "-ci"]
         exclude: '\.bats$'

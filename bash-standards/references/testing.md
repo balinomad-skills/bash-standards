@@ -14,7 +14,7 @@ bash -n script.sh && echo "syntax OK"
 
 ## Unit testing with BATS
 
-If the project uses [BATS (Bash Automated Testing System)](https://github.com/bats-core/bats-core), use it for unit-style tests of individual functions and structure tests to mirror the source tree. If the project uses another framework, apply the same test design rules with that framework. For BATS installation and pin sources, see `tooling.md`.
+If the project uses [BATS (Bash Automated Testing System)](https://github.com/bats-core/bats-core), use it for unit-style tests of individual functions, and structure the test suite to mirror the source tree. If the project uses another framework, apply the same test design rules with that framework. For BATS installation and pin sources, see `tooling.md`.
 
 ```text
 project/
@@ -92,11 +92,11 @@ teardown_file() {
 }
 ```
 
-`setup_file` runs once before the first test in the file. `teardown_file` runs once after the last test. `BATS_TEST_TMPDIR` is a fresh directory for each test. Both variables require Bats 1.4.0 or later. On older Bats, use `BATS_TMPDIR` or `mktemp` and clean up in `teardown`.
+`setup_file` runs once before the first test in the file. `teardown_file` runs once after the last test. `BATS_TEST_TMPDIR` is a fresh directory for each test. `BATS_TEST_TMPDIR` and `BATS_FILE_TMPDIR` require Bats 1.4.0 or later. On older Bats, use `BATS_TMPDIR` or `mktemp` and clean up in `teardown`.
 
 ### Helper libraries
 
-Load `bats-support`, `bats-assert`, and `bats-file` in `setup`. Use `bats_load_library` (Bats 1.6.0 or later) when `BATS_LIB_PATH` contains the helpers (see `tooling.md` for installation), or `load` when they are vendored under `test/test_helper`; `load` resolves relative to the test file, so the vendored path must be relative to the test file (for example `../test/test_helper/...` when tests live in `tests/`):
+Load `bats-support`, `bats-assert`, and `bats-file` in `setup`. Use `bats_load_library` (Bats 1.6.0 or later) when `BATS_LIB_PATH` contains the helpers; see `tooling.md` for installation. Use `load` when the helpers are vendored under `test/test_helper`. `load` resolves relative to the test file, so the vendored path must be relative to the test file, for example `../test/test_helper/...` when tests live in `tests/`:
 
 ```bash
 setup() {
@@ -118,14 +118,14 @@ Use `assert_success`, `assert_failure`, `assert_output`, and `assert_file_exists
 
 ## Dry-run pattern
 
-Add a `--dry-run` flag (and respect a `DRY_RUN` environment variable) in any script that makes destructive or irreversible changes. Route all side-effecting commands through a `run_cmd` wrapper:
+Add a `--dry-run` flag to any script that makes destructive or irreversible changes. Respect a `DRY_RUN` environment variable in the same script. Route all side-effecting commands through a `run_cmd` wrapper:
 
 ```bash
 DRY_RUN="${DRY_RUN:-false}"
 
 run_cmd() {
   if [[ "${DRY_RUN}" == "true" ]]; then
-    echo "[DRY-RUN] $*" >&2
+    printf '[DRY-RUN] %s\n' "$*" >&2
   else
     "$@"
   fi

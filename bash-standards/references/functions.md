@@ -72,11 +72,18 @@ process() {
 }
 ```
 
-An argument default is the exception. Keep a combined declaration such as `local prefix="${2:-$(basename "$1")}"` when the fallback value is not used for control flow. ShellCheck 0.12.0 does not flag this form.
+A combined declaration masks the exit status of the command, so `local var=$(cmd)` behaves like `local var; var=$(cmd) || true`. Use a combined declaration only when you intentionally ignore the exit status; otherwise, declare and assign on separate lines. ShellCheck 0.12.0 flags `local var=$(cmd)` with SC2155 but does not flag an argument-default form such as `local prefix="${2:-$(basename -- "$1")}"`. The absence of a warning does not create an exception. The separate-line rule applies to the argument-default form unless you intentionally ignore the exit status. Suppress SC2155 only when you intentionally ignore the exit status; state the reason in the suppression comment.
 
 ## Docstring
 
-Every function that takes arguments, writes output, changes state, or can return a non-zero status must have a header comment documenting its contract. Every function in a file that another script sources must also have a header comment. The comment must be enough for a caller to use the function without reading its body.
+Every function must have a header comment documenting its contract when it does any of the following:
+
+- takes arguments
+- writes output
+- changes state
+- can return a non-zero status
+
+Every function in a file that another script sources must also have a header comment. The comment must be enough for a caller to use the function without reading its body.
 
 ```bash
 #######################################

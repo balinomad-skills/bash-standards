@@ -55,7 +55,7 @@ curl \
   "${API_ENDPOINT}/data"
 ```
 
-Paths and URLs may exceed 80 characters when you cannot split them without harming readability. Assign them to a named variable first:
+Paths and URLs may exceed 80 characters when splitting them would change the path or URL. Assign a long path or URL to a named variable first:
 
 ```bash
 # Good

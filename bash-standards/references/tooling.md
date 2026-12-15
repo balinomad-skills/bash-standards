@@ -18,7 +18,7 @@ The ShellCheck hook runs in Docker. The `Requires` value describes ShellCheck it
 
 | Role           | Default tool | Requires  | Install reference                         | Tool version |
 | -------------- | ------------ | --------- | ----------------------------------------- | ------------ |
-| Formatter      | shfmt        | None      | `scop/pre-commit-shfmt` `v3.15.0-1`       | `3.15.0`     |
+| Formatter      | shfmt        | None      | `mvdan/sh` `v3.15.0`                      | `3.15.0`     |
 | Linter         | ShellCheck   | None      | `koalaman/shellcheck-precommit` `v0.12.0` | `0.12.0`     |
 | Test framework | BATS core    | Bash 3.2+ | `bats-core/bats-core` `v1.14.0`           | `v1.14.0`    |
 | Hook manager   | pre-commit   | Python    | `pre-commit==4.7.0`                       | `4.7.0`      |
@@ -118,7 +118,7 @@ Install the helper libraries through the project's package manager, or vendor th
 
 ## Pre-commit
 
-pre-commit is the default hook manager. If the project uses pre-commit, run the same lint and formatting checks locally that CI runs and pin every hook to a reviewed revision. If the project uses another hook manager, apply the same rule.
+pre-commit is the default hook manager. If the project uses pre-commit, run the same lint and formatting checks locally that CI runs. Pin every remote hook to a reviewed revision, and pin every local hook to the tool version in the default tools table. If the project uses another hook manager, apply the same rule.
 
 ```yaml
 repos:
@@ -133,12 +133,13 @@ repos:
     hooks:
       - id: shellcheck
         args: ["--severity=warning", "-x"]
-  - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.15.0-1
+  - repo: local
     hooks:
-      # This hook ignores .editorconfig; the args below set the formatting options
       - id: shfmt
-        args: ["-d", "-i", "2", "-ci"]
+        name: shfmt
+        entry: shfmt -d
+        language: system
+        types: [shell]
         exclude: '\.bats$'
 ```
 
@@ -147,9 +148,9 @@ pre-commit install
 pre-commit run --all-files
 ```
 
-Pin each `rev` to a reviewed version tag. Run `pre-commit autoupdate` deliberately and review the diff. Run `shfmt -d tests` separately for `.bats` files.
+Pin each remote `rev` to a reviewed version tag. Run `pre-commit autoupdate` deliberately and review the diff. The shfmt hook is local, so `shfmt` must be on `PATH` at the version in the default tools table. Install that version as described in Tool acquisition. Run `shfmt -d tests` separately for `.bats` files.
 
-Choose one source of formatting settings for the hook. If the hook passes `-i` or any other parser or printer flag, shfmt ignores all `.editorconfig` formatting options, not only indentation. In that mode, set every required formatting option in the hook arguments; use `-i 0` for tabs and `-i 4` for four spaces. If the hook should use `.editorconfig`, pass only generic flags such as `-d`. The official ShellCheck hook runs in Docker. If Docker is unavailable, run ShellCheck directly.
+Choose one source of formatting settings for the hook. If the hook passes `-i` or any other parser or printer flag, shfmt ignores all `.editorconfig` formatting options, not only indentation. In that mode, set every required formatting option in the hook arguments; use `-i 0` for tabs and `-i 4` for four spaces. If the hook should use `.editorconfig`, pass only generic flags such as `-d`. The local shfmt hook above passes only `-d`, so it reads `.editorconfig`. The official ShellCheck hook runs in Docker. If Docker is unavailable, run ShellCheck directly.
 
 ## CI integration
 

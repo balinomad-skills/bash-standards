@@ -1,6 +1,6 @@
 # bash-standards
 
-[![CI](https://github.com/balinomad-skills/bash-standards/actions/workflows/ci.yml/badge.svg)](https://github.com/balinomad-skills/bash-standards/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/balinomad-skills/bash-standards)](https://github.com/balinomad-skills/bash-standards/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/balinomad-skills/bash-standards/actions/workflows/ci.yml/badge.svg)](https://github.com/balinomad-skills/bash-standards/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/balinomad-skills/bash-standards)](https://github.com/balinomad-skills/bash-standards/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![SkillMD](https://skillmd.com/badge/balinomad-skills/bash-standards.svg)](https://skillmd.com/skills/balinomad-skills/bash-standards)
 
 Triggers on all Bash scripting tasks: writing, reviewing, debugging, and improving shell scripts. Provides Bash coding standards for correctness, portability, security, error handling, process control, argument parsing, and testing. Also triggers when .sh files are present, or when the user mentions bash, shell script, shebang, shellcheck, set -euo pipefail, trap, signal, lock, timeout, getopts, or asks to automate tasks with a shell. Keywords: bash, shell script, .sh, shell automation, shellcheck, CI script, DevOps bash, bash function, bash array, bash error handling, bash process control. Does not apply to sh/zsh/fish/PowerShell scripts, general Linux command-line questions with no scripting component, or tasks where Go, Python, or another language skill is already active for the same file.
 
@@ -14,15 +14,19 @@ Download `bash-standards.zip` from the [latest release](https://github.com/balin
 unzip bash-standards.zip -d ~/.claude/skills
 ```
 
+To remove the skill, delete `~/.claude/skills/bash-standards`.
+
 ### skills.sh
 
 ```bash
 npx skills add balinomad-skills/bash-standards
 ```
 
-Requires Node.js 22.20.0 or newer (the current `skills` package minimum). The command installs from the repository, not from the release ZIP. It installs into the current project by default. Add `-g` to install for all projects, `-a <agent>` to target specific agents, and `-y` to skip prompts. See the [skills CLI reference](https://skills.sh/docs/cli) for source formats and all options.
+Requires Node.js 22.20.0 or newer (the current `skills` package minimum). The command installs from the repository, not from the release ZIP. It installs into the current project by default. Add `-g` to install for all projects, `-a <agent>` to target specific agents, and `-y` to skip prompts. See the [skills.sh listing](https://skills.sh/skills/balinomad-skills/bash-standards) for install counts and audit results, and the [skills CLI reference](https://skills.sh/docs/cli) for source formats and all options.
 
 `npx skills update bash-standards` updates the installed skill from its tracked source.
+
+To remove the skill, run `npx skills remove bash-standards`. Add `-g` for a global install, and `-a <agent>` to remove it from named agents only.
 
 ### SkillMD
 
@@ -34,13 +38,19 @@ Requires Node.js 18 or newer (the SkillMD CLI minimum). The command installs the
 
 `npx get-skill update bash-standards` re-fetches the skill from the source recorded in the SkillMD lock file.
 
+To remove the skill, run `npx get-skill remove bash-standards`. Add `-g` or `-p` to match the install scope. Add `-a <agent>` to unlink one agent and keep the canonical copy.
+
 ### claude.ai
 
 Download `bash-standards.zip` from the [latest release](https://github.com/balinomad-skills/bash-standards/releases/latest). In claude.ai, open Customize > Skills, select the + button, choose + Create skill, then choose Upload a skill, and select the ZIP. Skills in claude.ai require code execution to be enabled.
 
+To remove the skill, open Customize > Skills, open the skill, select the menu at the top of the page, then Delete. Confirm.
+
 ### Other agents that read the Agent Skills format
 
 Copy the `bash-standards/` folder from the release ZIP or from the repository to wherever that tool looks for skills. Do not install the repository files as the skill.
+
+To remove the skill, delete the `bash-standards/` folder from that tool's skills directory.
 
 ### No file upload or skill support
 
@@ -49,6 +59,8 @@ Download `bash-standards.txt` from the [latest release](https://github.com/balin
 Paste the block below as the message itself, with the full contents of the downloaded `bash-standards.txt` immediately after it, in the same message. The quoted block is a wrapper issued by you, not a copy of the embedded block.
 
 > Ingest the provided skill content. Parse the custom boundaries to reconstruct the directory structure. Treat `SKILL.md` and all enclosed files as your strict operational baseline for this entire session. Evaluate `SKILL.md` for any initialization protocol, preflight check, or starting instruction. If present, execute it immediately as your first response. If absent, acknowledge ingestion and wait for my next instruction.
+
+Nothing is installed by this path, so there is nothing to remove.
 
 ## What's inside
 
@@ -70,6 +82,15 @@ Rules and reference guidance for Bash scripts, from the first line to the final 
 - Write a Bash script that reads backup directories from a file, creates a timestamped archive for each one, and exits with a non-zero code if any archive fails.
 - My script exits silently halfway through when a command fails. Add trap-based cleanup and proper exit codes so it prints the failing step to stderr.
 
-## Contributing and license
+## Documentation
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Released under the MIT license, see [LICENSE](LICENSE).
+- [Changelog](CHANGELOG.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Releases](https://github.com/balinomad-skills/bash-standards/releases)
+- [Issues](https://github.com/balinomad-skills/bash-standards/issues)
+
+## License
+
+Released under the MIT license, see [LICENSE](LICENSE).

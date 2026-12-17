@@ -5,7 +5,7 @@ description: |
 license: MIT
 metadata:
     version: 1.1.0
-    updated: 2026-12-16
+    updated: "2026-12-16"
     bash_reviewed: 5.3.20
 ---
 

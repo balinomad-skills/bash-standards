@@ -16,7 +16,7 @@ echo "${last_line}"   # prints "NULL"
 
 # Fix: use process substitution; the while body runs in the current shell
 last_line="NULL"
-while read -r line; do
+while IFS= read -r line; do
   last_line="${line}"
 done < <(your_command)
 echo "${last_line}"   # prints the actual last line
@@ -26,8 +26,12 @@ When you need the entire output as an array, use `readarray` (Bash 4.0+):
 
 ```bash
 readarray -t lines < <(your_command)
-echo "${lines[-1]}"   # Bash 4.2+; use ${lines[${#lines[@]}-1]} for 4.0 and 4.1
+if ((${#lines[@]})); then
+  echo "${lines[-1]}"   # Bash 4.2+; use ${lines[${#lines[@]}-1]} for 4.0 and 4.1
+fi
 ```
+
+Guard the index. An empty result makes `${lines[-1]}` a bad array subscript.
 
 Bash 3.2 has no `readarray`. Use a `while IFS= read -r` loop.
 
@@ -100,9 +104,10 @@ done
 Use NUL-delimited output for filesystem traversal. `find -print0` and `read -r -d ''` preserve every byte except NUL:
 
 ```bash
+find . -type f -print0 > "${list}" || { err "find failed"; exit 1; }
 while IFS= read -r -d '' file; do
   process "${file}"
-done < <(find . -type f -print0)
+done < "${list}"
 ```
 
 See `formatting.md` for the `read -d ''` rule.
@@ -118,7 +123,8 @@ See `portability.md` for GNU and BSD `xargs` differences.
 `mapfile -d ''` stores NUL-delimited paths in an array on Bash 4.4 and later:
 
 ```bash
-mapfile -d '' -t files < <(find . -type f -print0)
+find . -type f -print0 > "${list}" || { err "find failed"; exit 1; }
+mapfile -d '' -t files < "${list}"
 for file in "${files[@]}"; do
   process "${file}"
 done
@@ -207,14 +213,29 @@ echo "${OPTIONAL_VAR:-default_value}"
 
 ## set -e and conditional chains
 
-`errexit` does not exit when a command on the left of `||` or `&&` fails. This behavior can hide a failed cleanup.
+`errexit` does not exit when a command on the left of `||` or `&&` fails. In `main_cmd || cleanup`, a failed `main_cmd` is hidden when `cleanup` succeeds because the list returns 0. If `cleanup` fails, `errexit` exits with the cleanup status and no diagnostic. `main_cmd || { cleanup; exit 1; }` does not guarantee exit 1 when `cleanup` fails because `errexit` exits first with the cleanup status.
+
+Choose the status policy explicitly. When the main status is only a trigger, report cleanup failure and exit with the fixed failure status:
 
 ```bash
-# Bug: if cleanup fails, nothing reports it
-main_cmd || cleanup
+main_cmd || {
+  cleanup || err "cleanup failed"
+  exit 1
+}
+```
 
-# Explicit
-main_cmd || { cleanup; exit 1; }
+When the caller needs the original status, preserve it and report cleanup failure:
+
+```bash
+if main_cmd; then
+  :
+else
+  main_status=$?
+  if ! cleanup; then
+    err "cleanup failed"
+  fi
+  exit "${main_status}"
+fi
 ```
 
 ## Modifying readonly variables
@@ -304,7 +325,7 @@ Several standard commands exit non-zero in non-error situations. Under `set -e`,
 
 - `grep`
   - Exit statuses: 1 = no match, 2 = error.
-  - Safe patterns: `grep … || true`; `grep … || code=$?; [[ $code -le 1 ]]`.
+  - Safe patterns: `grep … || true`; `grep … || [[ $? -le 1 ]]`.
 - `diff`
   - Exit statuses: 1 = files differ, 2 = error.
   - Safe pattern: `diff … || [[ $? -eq 1 ]]`.
@@ -316,7 +337,7 @@ Several standard commands exit non-zero in non-error situations. Under `set -e`,
   - Safe pattern: `if flock -n …`.
 - `read`
   - Exit status: 1 = EOF reached.
-  - Safe pattern: `while read -r line || [[ -n "${line}" ]]; do`.
+  - Safe pattern: `while IFS= read -r line || [[ -n "${line}" ]]; do`.
 - `(( expr ))`
   - Exit status: 1 = expression evaluates to 0.
   - Safe pattern: `(( expr )) || true`.
@@ -331,8 +352,13 @@ Several standard commands exit non-zero in non-error situations. Under `set -e`,
 
 ```bash
 # grep: capturing match count without crashing on no-match
-matches=$(grep -c "pattern" file) || true
-if [[ "${matches}" -eq 0 ]]; then
+code=0
+matches=$(grep -c "pattern" file) || code=$?
+if (( code == 2 )); then
+  err "grep failed"
+  exit 1
+fi
+if (( code == 1 )); then
   info "no matches found"
 fi
 
@@ -351,9 +377,14 @@ while IFS= read -r line || [[ -n "${line}" ]]; do
 done < input.txt
 ```
 
-Always document why `|| true` is present. Bare `|| true` without a comment looks like suppressed negligence. A comment communicates intent:
+Always document why a non-zero exit is ignored. A bare guard without a comment looks like suppressed negligence. A comment communicates intent:
 
 ```bash
 # grep exits 1 when there are no stale lock files: that is the normal case
-grep -r "LOCK" "${STATE_DIR}" > "${stale_list}" || true
+code=0
+grep -r "LOCK" "${STATE_DIR}" > "${stale_list}" || code=$?
+if (( code == 2 )); then
+  err "grep error: ${STATE_DIR}"
+  exit 1
+fi
 ```

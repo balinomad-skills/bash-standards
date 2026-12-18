@@ -254,7 +254,7 @@ result="`some_command \`inner_command\``"     # Bad
 
 ## Reading input
 
-Always use `read -r`. Without `-r`, `read` removes backslashes and corrupts paths and data:
+Always use `read -r`. Without `-r`, `read` removes backslashes and corrupts paths and data. Use `IFS= read -r` when the line must keep its leading and trailing whitespace. Without `IFS=`, `read` splits the line into fields and strips leading and trailing whitespace:
 
 ```bash
 while IFS= read -r line; do
@@ -275,7 +275,7 @@ Use `read -d ''` for NUL-delimited records. The first character of an empty deli
 ```bash
 while IFS= read -r -d '' record; do
   process "${record}"
-done < <(producer)
+done < records
 ```
 
 Use `read -a` to split a record into an array. Scope `IFS` to the `read` command:

@@ -28,9 +28,9 @@ readonly CONFIG_DIR="/etc/myapp"      # global constant: UPPER_SNAKE_CASE
 
 process_file() {
   local file_path="$1"               # local: snake_case
-  local line_count
-  line_count=$(wc -l < "${file_path}")
-  echo "${line_count}"
+  local file_name
+  file_name=$(basename "${file_path}")
+  echo "${file_name}"
 }
 ```
 

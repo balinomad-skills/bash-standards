@@ -103,7 +103,8 @@ Every function in a file that another script sources must also have a header com
 #######################################
 sync_to_s3() {
   local src_dir="$1"
-  local prefix="${2:-$(basename "${src_dir}")}"
+  local prefix
+  prefix="${2:-$(basename "${src_dir}")}"
 
   if [[ ! -d "${src_dir}" ]]; then
     err "source directory not found: ${src_dir}"
@@ -156,21 +157,20 @@ fi
 Each function must do exactly one thing, describable in a single sentence. When you cannot describe a function without the word "and", split it into two.
 
 ```bash
-# Bad: does setup AND processing AND cleanup
-run_job() {
-  setup_dirs
-  process_files
-  send_report
-  cleanup_dirs
+# Bad: loads the config AND validates it
+load_config() {
+  config=$(< "${CONFIG_FILE}")
+  : "${config:?config file is empty}"
 }
 
-# Good: orchestrates; each step is in its own function
-run_job() {
-  setup_dirs
-  process_files
-  send_report
+# Good: each function does one job
+load_config() {
+  config=$(< "${CONFIG_FILE}")
 }
-# cleanup_dirs is not called here
+
+validate_config() {
+  : "${config:?config file is empty}"
+}
 ```
 
 ## Output conventions

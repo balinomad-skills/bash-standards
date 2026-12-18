@@ -71,12 +71,12 @@ Never use `# shellcheck disable` as a way to silence warnings you do not underst
 
 ```bash
 # Bad: suppression with no reason
-# shellcheck disable=SC2064
-trap "rm -f '${tmp}'" EXIT
+# shellcheck disable=SC2034
+config_value='read by the caller'
 
 # Good: reason on the same line
-# shellcheck disable=SC2064  # expand the path now, not at trap time
-trap "rm -f '${tmp}'" EXIT
+# shellcheck disable=SC2034  # read by the caller after sourcing
+config_value='read by the caller'
 ```
 
 ## Formatting with shfmt

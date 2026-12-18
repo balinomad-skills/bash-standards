@@ -162,12 +162,29 @@ trap 'on_signal HUP' HUP
 - Start the child in its own process group where `setsid` is available, then signal the group only when the child leads it:
 
 ```bash
-setsid run_child &
-child_pid=$!
+setsid bash -c 'echo $$ >"$1"; exec run_child' _ "${pidfile}" &
+for _ in 1 2 3 4 5; do
+  [[ -s "${pidfile}" ]] && break
+  sleep 1
+done
+if [[ ! -s "${pidfile}" ]]; then
+  err "child did not start"
+  exit 1
+fi
+child_pid=$(< "${pidfile}")
 kill -TERM -- "-${child_pid}"
 ```
 
 `setsid` execs an external program; `run_child` must be an external command, not a shell function.
+
+Under job control (`set -m` or an interactive shell), the shell places a background job in its own process group. `setsid` then sees that it is already a process-group leader and forks. The `setsid` parent exits. `$!` is the `setsid` parent PID, not the session-leader PID. The group kill targets the process group led by the dead `setsid` parent. `wait` targets the dead `setsid` parent. The real child continues to run.
+
+Use one of two fixes:
+
+- Disable job control before starting the child (`set +m`). Then `$!` is the session-leader PID.
+- Capture the child PID inside the new session. Write `$$` to a pidfile before `exec run_child`.
+
+Do not use `$!` as the session-leader PID while job control is enabled.
 
 - Send `TERM` before `KILL`. The handler sends `TERM` after 5 seconds and `KILL` after 10 seconds.
 - Wait for the child after signaling it. The handler reaps the child before cleanup.
@@ -223,7 +240,7 @@ acquire_lock() {
     echo "lock exists without a PID file: ${dir}" >&2
     return 1
   }
-  [[ ${owner} =~ ^[0-9]+$ ]] || {
+  [[ ${owner} =~ ^[1-9][0-9]*$ ]] || {
     echo "lock has an invalid PID: ${dir}" >&2
     return 1
   }
@@ -235,7 +252,7 @@ acquire_lock() {
 }
 ```
 
-The `mkdir` lock needs a stale-lock policy. Do not remove a lock automatically; a delayed process can delete a lock that was just acquired by another process. Validate the PID, report a stale lock, and require manual removal. The `kill -0` check can be fooled by PID reuse; include a start time or boot ID when that risk matters. Set `LOCK_DIR` only after `mkdir` succeeds, and register `LOCK_DIR` for removal in `cleanup` so a normal exit releases the lock.
+The `mkdir` lock needs a stale-lock policy. Do not remove a lock automatically; a delayed process can delete a lock that was just acquired by another process. Validate the PID, report a stale lock, and require manual removal. The `kill -0` check can be fooled by PID reuse; include a start time or boot ID when that risk matters. Set `LOCK_DIR` only after `mkdir` succeeds, and register `LOCK_DIR` for removal in `cleanup` so a normal exit releases the lock. In `kill`, PID 0 means the caller's process group, so `kill -0 0` succeeds. The owner pattern excludes 0.
 
 - Make retried operations idempotent. Use `mkdir -p` and replace complete outputs instead of appending to them:
 
@@ -341,8 +358,16 @@ gtimeout 30s curl --fail --silent --show-error "${url}"
 When neither command exists and `setsid` is available, start the child in its own process group and use a watchdog:
 
 ```bash
-setsid run_child &
-child_pid=$!
+setsid bash -c 'echo $$ >"$1"; exec run_child' _ "${pidfile}" &
+for _ in 1 2 3 4 5; do
+  [[ -s "${pidfile}" ]] && break
+  sleep 1
+done
+if [[ ! -s "${pidfile}" ]]; then
+  err "child did not start"
+  exit 1
+fi
+child_pid=$(< "${pidfile}")
 (
   exec 9>&- 2>/dev/null || true
   sleep 30
@@ -358,23 +383,24 @@ wait "${watchdog}" 2>/dev/null || true
 exit "${status}"
 ```
 
+This sample uses the child PID capture explained in the Signals section.
+
 `setsid` execs an external program; `run_child` must be an external command, not a shell function.
 
 `setsid` is part of util-linux. Stock macOS does not provide it. Without `setsid`, use a watchdog that signals the child PID and accept that grandchildren may survive.
 
 ## Exit codes
 
-Use these conventional exit codes for consistency with the shell ecosystem. Codes 0, 1, 2, 126, 127, and 128+N are Bash/POSIX conventions; 64 is the BSD sysexits EX_USAGE code, which FreeBSD marks deprecated and non-portable:
+Use these conventional exit codes for consistency with the shell ecosystem. Codes 0, 1, 2, 126, 127, and 128+N are conventional shell exit codes. Bash built-ins return 2 for incorrect usage, and common CLI parsers use 2 for invalid arguments. Avoid 64, the BSD sysexits EX_USAGE code; FreeBSD deprecates the interface, discourages its use, and notes that it is not portable:
 
-| Code  | Meaning                            |
-| ----- | ---------------------------------- |
-| 0     | Success                            |
-| 1     | General error                      |
-| 2     | Misuse of a shell built-in         |
-| 64    | BSD sysexits EX_USAGE (deprecated) |
-| 126   | Command found but not executable   |
-| 127   | Command not found                  |
-| 128+N | Terminated by signal N             |
+| Code  | Meaning                                     |
+| ----- | ------------------------------------------- |
+| 0     | Success                                     |
+| 1     | General error                               |
+| 2     | Misuse of a shell built-in or invalid usage |
+| 126   | Command found but not executable            |
+| 127   | Command not found                           |
+| 128+N | Terminated by signal N                      |
 
 Define named constants for domain-specific error codes. Never use a bare integer when a named constant applies:
 
@@ -431,13 +457,17 @@ cd "${dir}" || { err "cannot cd to ${dir}"; exit 1; }
 Capture `${PIPESTATUS[@]}` immediately after a pipeline when you need the exit status of each stage:
 
 ```bash
-cat "${file}" | process_data | store_output
-pipe_status=("${PIPESTATUS[@]}")
-if [[ "${pipe_status[0]}" -ne 0 ]]; then
-  err "cat failed"; exit 1
-fi
-if [[ "${pipe_status[1]}" -ne 0 ]]; then
-  err "process_data failed"; exit 1
+if ! cat "${file}" | process_data | store_output; then
+  pipe_status=("${PIPESTATUS[@]}")
+  if [[ "${pipe_status[0]}" -ne 0 ]]; then
+    err "cat failed"; exit 1
+  fi
+  if [[ "${pipe_status[1]}" -ne 0 ]]; then
+    err "process_data failed"; exit 1
+  fi
+  if [[ "${pipe_status[2]}" -ne 0 ]]; then
+    err "store_output failed"; exit 1
+  fi
 fi
 ```
 

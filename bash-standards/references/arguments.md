@@ -29,7 +29,7 @@ usage() {
 die_usage() {
   printf 'error: %s\n' "$1" >&2
   usage >&2
-  exit 64
+  exit 2
 }
 
 output=
@@ -85,7 +85,7 @@ Parse long options with a manual `case` loop. The same loop accepts short aliase
 - Support `--name=value`.
 - Support `--name value`.
 - Treat `--` as the end of options.
-- Reject an unknown `--name` with exit 64.
+- Reject an unknown `--name` with exit 2.
 - Treat a lone `-` as an operand.
 - Do not abbreviate long option names.
 
@@ -164,12 +164,12 @@ readonly VERSION="1.2.3"
 
 ## Usage errors
 
-- Use exit 64 for a CLI usage error.
-- Use exit 64 for an unknown option.
-- Use exit 64 for a missing option argument.
-- Use exit 64 for a missing required operand.
-- Use exit 64 for an invalid option value.
-- Use exit 2 only for misuse of a shell built-in or an invalid dispatch.
+- Use exit 2 for a CLI usage error.
+- Use exit 2 for an unknown option.
+- Use exit 2 for a missing option argument.
+- Use exit 2 for a missing required operand.
+- Use exit 2 for an invalid option value.
+- Use exit 2 for misuse of a shell built-in or an invalid dispatch.
 - Do not use exit 1 for a usage error.
 - Do not run the main action after a usage error.
 
@@ -223,7 +223,7 @@ count=${count:-}
 if ! [[ ${count} =~ ^[0-9]+$ ]]; then
   die_usage "count must be numeric: ${count}"
 fi
-if (( count < 1 )); then
+if (( 10#${count} < 1 )); then
   die_usage "count must be at least 1: ${count}"
 fi
 ```

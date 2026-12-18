@@ -10,18 +10,18 @@ parse_args() {
 
   if [[ -z "${port}" ]]; then
     err "usage: ${0##*/} <port>"
-    exit 64
+    exit 2
   fi
   if ! [[ "${port}" =~ ^[0-9]{1,5}$ ]]; then
     err "port must be a positive integer, got: ${port}"
-    exit 64
+    exit 2
   fi
   if (( 10#${port} < 1 || 10#${port} > 65535 )); then
     err "port out of range (1–65535): ${port}"
-    exit 64
+    exit 2
   fi
 
-  readonly PORT="${port}"
+  PORT="${port}"
 }
 ```
 
@@ -87,9 +87,12 @@ Never pipe downloaded content to a shell:
 curl -fsSL https://example.com/install.sh | bash
 ```
 
-Download to a file, verify a pinned checksum or signature, then execute:
+Download to a file in a private directory, verify a pinned checksum or signature, then execute:
 
 ```bash
+TMP_DIR="$(mktemp -d)"
+readonly TMP_DIR
+installer="${TMP_DIR}/installer"
 actual="$(sha256sum "${installer}" | awk '{print $1}')"
 if [[ "${actual}" != "${expected_sha256}" ]]; then
   err "checksum mismatch for ${installer}"
@@ -97,6 +100,8 @@ if [[ "${actual}" != "${expected_sha256}" ]]; then
 fi
 bash "${installer}"
 ```
+
+Add `TMP_DIR` to the cleanup trap in `error-handling.md`. A private directory stops another user from replacing the file between verification and execution.
 
 `sha256sum` is GNU coreutils. Use `shasum -a 256` on macOS.
 
@@ -121,6 +126,7 @@ readonly DB_PASSWORD="hunter2"
 
 # Right: read from environment when the threat model allows it
 readonly API_KEY="${API_KEY:?API_KEY environment variable is required}"
+export -n API_KEY  # keep the secret out of child processes
 
 # Right: read from a secrets file (must be mode 0600, owned by the process user)
 DB_PASSWORD=$(< /run/secrets/db_password)
@@ -236,10 +242,11 @@ LC_ALL=C sort --unique file
 TZ=UTC date +'%Y-%m-%dT%H:%M:%SZ'
 ```
 
-Set `TMPDIR` to a trusted directory for the `mktemp` call. Never use an inherited `TMPDIR` in a privileged script:
+Set `TMPDIR` to a trusted directory and use it in the `mktemp` template. Without a template, macOS `mktemp` ignores `TMPDIR`. Never use an inherited `TMPDIR` in a privileged script:
 
 ```bash
-TMP_DIR="$(TMPDIR='/var/tmp' mktemp -d)"
+export TMPDIR='/tmp'
+TMP_DIR="$(mktemp -d "${TMPDIR}/myapp.XXXXXX")"
 readonly TMP_DIR
 ```
 

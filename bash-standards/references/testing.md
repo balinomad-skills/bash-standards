@@ -144,7 +144,7 @@ parse_args() {
     case "$1" in
       --dry-run) DRY_RUN=true; shift ;;
       --) shift; break ;;
-      -?*) err "unknown option: $1"; exit 64 ;;
+      -?*) err "unknown option: $1"; exit 2 ;;
       *) break ;;
     esac
   done
@@ -184,7 +184,11 @@ Design every function to be testable by sourcing the script and calling the func
 
 ```bash
 # In a BATS test or interactive shell
-source ./deploy.sh       # sources without running main
-result=$(parse_config "/path/to/config")
+result=$(
+  source ./deploy.sh       # sources without running main
+  parse_config "/path/to/config"
+)
 [[ "${result}" == "expected_value" ]]
 ```
+
+The command substitution runs the sourced script in a subshell. Options set by the sourced script do not affect the test shell.

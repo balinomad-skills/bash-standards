@@ -8,7 +8,7 @@ The env-portable form is:
 #!/usr/bin/env bash
 ```
 
-`#!/bin/bash` assumes bash lives at `/bin/bash`. On macOS that selects Apple's Bash 3.2.57, not a Homebrew bash under `/opt/homebrew/bin` or `/usr/local/bin`. The shebang fails only where `/bin/bash` is absent, such as NixOS or a BusyBox-based image like Alpine.
+`#!/bin/bash` assumes bash lives at `/bin/bash`. On macOS that selects Apple's Bash 3.2.57, not a Homebrew bash under `/opt/homebrew/bin` or `/usr/local/bin`. The shebang fails where `/bin/bash` is absent, such as NixOS (which does not place Bash at `/bin/bash`). A BusyBox-based image like Alpine without the `bash` package has no Bash at all. The `bash` package provides `/bin/bash`.
 
 ## Indentation
 
@@ -44,7 +44,15 @@ EOF
 
 ## Line length
 
-Maximum 80 characters per line. Break long commands with `\` and indent the continuation:
+Prefer lines of 80 characters or fewer in Bash code. Break long commands with `\` and indent the continuation when the break improves readability. Correctness and clarity take precedence over line length.
+
+Keep a line longer than 80 characters for any of these reasons:
+
+- A break changes behavior or meaning.
+- A break makes a string, URL, path, or literal value harder to read or verify.
+- A break makes the code harder to read.
+
+Do not split, wrap, or shorten here-document bodies or other embedded content to satisfy the line length guideline. Examples of other embedded content include scripts, JSON, YAML, SQL, and configuration data. Those changes alter the content the script emits or executes.
 
 ```bash
 # Good

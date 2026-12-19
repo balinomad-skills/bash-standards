@@ -347,7 +347,7 @@ else
 fi
 ```
 
-`timeout` exits 124 when the deadline expires. Check for 124 before treating the command as failed.
+`timeout` exits 124 when the command terminates after the initial timeout signal. With `--kill-after`, `timeout` exits 137 when `timeout` must send `SIGKILL` because the command continues after the initial timeout signal. Check for 124, and for 137 when you use `--kill-after`, before you treat the command as failed.
 
 On macOS, use `gtimeout` when GNU coreutils is installed:
 

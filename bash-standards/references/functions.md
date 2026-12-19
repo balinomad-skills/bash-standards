@@ -138,7 +138,7 @@ fi
 
 ## main()
 
-Any script with more than one function must define a `main()` function. Call `main` at the end of the file inside a source guard. The guard makes the script sourceable in test harnesses without executing logic.
+Any executable script with more than one function must define a `main()` function. Sourced libraries do not define `main()`. They define functions only and carry no shebang or strict mode. Call `main` at the end of the file inside a source guard. The guard makes the script sourceable in test harnesses without executing logic.
 
 ```bash
 main() {

@@ -27,16 +27,16 @@ The ShellCheck hook runs in Docker. The `Requires` value describes ShellCheck it
 
 The table is illustrative, not exhaustive. Use the project's existing tool when it has one. The default column is the skill's choice for a project with no tool for that role.
 
-| Role            | Default        | Common alternatives                                     | Notes                                                                                  |
-| --------------- | -------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Formatter       | shfmt          | The project's formatter                                 | The project's choice takes precedence.                                                 |
-| Linter          | ShellCheck     | `checkbashisms`, `shellharden`, `bashate`               | `checkbashisms` for POSIX portability; `shellharden` for quoting; `bashate` for style. |
-| Test framework  | BATS           | `shellspec`, `shunit2`                                  | BATS is the default.                                                                   |
-| Hook manager    | pre-commit     | `lefthook`, `husky`, `overcommit`                       | The project's choice takes precedence.                                                 |
-| Coverage        | none           | `bashcov`, `kcov`                                       | Optional.                                                                              |
+| Role            | Default        | Common alternatives                                      | Notes                                                                                  |
+| --------------- | -------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Formatter       | shfmt          | The project's formatter                                  | The project's choice takes precedence.                                                 |
+| Linter          | ShellCheck     | `checkbashisms`, `shellharden`, `bashate`                | `checkbashisms` for POSIX portability; `shellharden` for quoting; `bashate` for style. |
+| Test framework  | BATS           | `shellspec`, `shunit2`                                   | BATS is the default.                                                                   |
+| Hook manager    | pre-commit     | `lefthook`, `husky`, `overcommit`                        | The project's choice takes precedence.                                                 |
+| Coverage        | none           | `bashcov`, `kcov`                                        | Optional.                                                                              |
 | BATS helpers    | none           | `bats-support`, `bats-assert`, `bats-file`, `bats-detik` | Part of the BATS toolchain.                                                            |
-| CI system       | GitHub Actions | GitLab CI, CircleCI, Jenkins                            | Use the project's CI system.                                                           |
-| Version manager | none           | `asdf`, `mise`                                          | See `version-awareness.md` for target detection.                                       |
+| CI system       | GitHub Actions | GitLab CI, CircleCI, Jenkins                             | Use the project's CI system.                                                           |
+| Version manager | none           | `asdf`, `mise`                                           | See `version-awareness.md` for target detection.                                       |
 
 ## ShellCheck
 
@@ -98,7 +98,6 @@ language_dialect = bats
 ```
 
 `case_indent` and `language_dialect` need shfmt 3.15.0 or newer, the version pinned in the default tools table. Older shfmt versions ignore them without an error, so the check passes while the setting has no effect. For a project that pins an older shfmt, use `switch_case_indent` and `shell_variant` instead. shfmt 3.15.0 and newer accept both spellings and let `case_indent` and `language_dialect` win when both are set.
-
 
 ```bash
 shfmt -d scripts tests
@@ -215,7 +214,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bash: ["3.2", "4.4", "5.0", "5.1"]
+        bash: ["3.2", "4.4", "5.0", "5.1", "5.3"]
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -295,7 +294,7 @@ Pin every action to a full release tag, for example `actions/checkout@v7.0.1`. N
 
 Set `permissions: contents: read` at workflow level. Grant `contents: write` only to a job that publishes a release.
 
-Run the pre-commit step only on the Linux host runner: the ShellCheck hook runs in Docker, and `macos-latest` has no Docker. Run the BATS suite on every Bash version in the matrix. Run each Linux version with `docker run` on the host runner and the official `bash:<version>` image. Do not use a `container:` job for this: the `bash` images contain only Bash, installed at `/usr/local/bin/bash`, and do not include `/bin/bash`. Add a matrix entry for each intermediate version that the feature matrix requires. For the full portability test matrix and its rationale, see `portability.md`.
+Run the pre-commit step only on the Linux host runner: the ShellCheck hook runs in Docker, and `macos-latest` has no Docker. Run the BATS suite on every Bash version in the matrix. Run each Linux version with `docker run` on the host runner and the official `bash:<version>` image. Do not use a `container:` job to run the Linux matrix versions. The `bash` images do not include `/bin/bash`. The `bash` images provide Bash at `/usr/local/bin/bash`. Add a matrix entry for each intermediate version that the feature matrix requires. For the full portability test matrix and its rationale, see `portability.md`.
 
 ## Tool acquisition
 

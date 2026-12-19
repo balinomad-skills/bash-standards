@@ -473,6 +473,21 @@ fi
 
 Under the `set -euo pipefail` baseline, a failing pipeline exits before the capture. Run the pipeline in an `if` or `||` context, or suspend `errexit` around it.
 
+## Choosing between `if`, `&&`, and `||`
+
+These rules apply to shell command lists, not to logical operators inside `(( ))` or `[[ ]]`. Apply the rules in order:
+
+1. Use `if` as the default for control flow. Use `if` for multiple commands, `elif` or `else` branches, and code that preserves a command status.
+2. Use `||` for a single failure guard that reports the failure and exits or returns. Cleanup and predicate functions may return without a message.
+3. Use `&&` only for one success-only action when failure of the test is not an error. A function or script returns the status of its last command. Do not use `&&` as the last command of a function or script.
+4. Never use `A && B || C` as if-then-else. The `|| C` branch runs when `A` or `B` fails.
+
+`if` conditions and the left side of `&&` or `||` suppress `errexit` for the tested command. Check the failure explicitly. In a list that is not a condition, the command after the final operator does not receive the `errexit` exemption.
+
+Some commands exit non-zero for legitimate reasons. Use `|| true`, a status capture, or a conditional test or block to handle those exits intentionally. Document intentional suppression with an inline comment as the Intentional error suppression section requires.
+
+Ask the user when the choice changes observable behavior and the request does not specify the behavior. Follow the clarification protocol in `SKILL.md`.
+
 ## Intentional error suppression
 
 Document every deliberate suppression with an inline comment:

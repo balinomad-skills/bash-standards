@@ -58,7 +58,7 @@ Declare constants with `readonly` (or `declare -r`) immediately after the strict
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1; pwd)"
 readonly SCRIPT_DIR
 readonly LOG_FILE="/var/log/myapp.log"
 readonly TIMEOUT=30          # seconds before aborting the connection attempt

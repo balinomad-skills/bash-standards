@@ -7,7 +7,11 @@ For tool selection, installation, pin sources, and CI integration, see `tooling.
 Run `bash -n` as a pre-flight check before you execute a script in CI:
 
 ```bash
-bash -n script.sh && echo "syntax OK"
+if bash -n script.sh; then
+  echo "syntax OK"
+else
+  exit 1
+fi
 ```
 
 `bash -n` parses without executing. It catches syntax errors but not runtime errors, so use it together with the project's linter.
@@ -159,7 +163,9 @@ Support a `DEBUG` environment variable that activates `set -x` tracing without m
 #!/usr/bin/env bash
 set -euo pipefail
 
-[[ "${DEBUG:-}" == "true" ]] && set -x
+if [[ "${DEBUG:-}" == "true" ]]; then
+  set -x
+fi
 ```
 
 Invocation:

@@ -64,7 +64,7 @@ Load only what the task requires. Never pre-load all files. Do not load a file t
 - BATS test files start with `#!/usr/bin/env bats` and follow BATS conventions; do not add `set -euo pipefail` to them.
 - Sourced libraries carry no shebang and do not enable strict mode; the calling script owns strict mode.
 - All error messages go to STDERR. Normal output goes to STDOUT.
-- Use `if` by default for control flow. Use `||` only for a single failure guard that reports and exits or returns. Use `&&` only for a single success-only action when failure of the test is not an error. Never use `A && B || C` as if-then-else.
+- Use `if` by default for control flow. Use `||` for a single failure guard that reports and exits or returns. Use `||` for intentional handling of legitimate non-zero exits. Use `&&` only for a single success-only action when failure of the test is not an error. Do not use `&&` as the last command of a function or script. Never use `A && B || C` as if-then-else.
 - Never produce code that fails ShellCheck at warning level or above for the project's pinned ShellCheck version. If the project has no pin, use the default in `references/tooling.md`.
 - Prefer alternatives to `eval`. Never pass external or unvalidated input to `eval`. Use arrays, `printf -v`, `${!name}`, `local -n` on Bash 4.3 and later, or `case` dispatch.
 - Never hardcode secrets, passwords, or tokens in a script.

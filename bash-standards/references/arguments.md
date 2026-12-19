@@ -184,7 +184,7 @@ readonly VERSION="1.2.3"
 - Include `[--]` in the usage synopsis when the script accepts operands.
 - Do not pass the `--` separator to the main action.
 
-Parse global options, then dispatch on the first operand:
+Parse global options, then dispatch on the first operand. This example uses the `usage` and `die_usage` functions defined in the Short options section:
 
 ```bash
 # Global options are parsed and shifted before this block.
@@ -194,7 +194,7 @@ shift
 case "${subcommand}" in
   run) parse_run_args "$@" ;;
   check) parse_check_args "$@" ;;
-  *) printf 'error: unknown command: %s\n' "${subcommand}" >&2; exit 2 ;;
+  *) die_usage "unknown command: ${subcommand}" ;;
 esac
 ```
 

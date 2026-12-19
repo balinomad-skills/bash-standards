@@ -171,8 +171,13 @@ show() {
 }
 
 show "foo bar" "baz"
-# With "$@": count=2, arg="foo bar", arg="baz"  ← correct
-# With "$*": count=1, arg="foo bar baz"          ← wrong
+# count=2, arg="foo bar", arg="baz"
+
+forward_star() {
+  show "$*"
+}
+forward_star "foo bar" "baz"
+# count=1, arg="foo bar baz"
 ```
 
 See `formatting.md` for the argument-forwarding rule.
